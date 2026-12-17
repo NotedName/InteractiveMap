@@ -1,0 +1,20 @@
+rules_version = '2';
+// Deploy with: firebase deploy --only storage
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Same admin check as firestore.rules — a signed-in user whose UID
+    // has a doc in /admins. Storage rules can read Firestore directly,
+    // so this stays a single source of truth instead of a second copy
+    // of admin membership.
+    function isAdmin() {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+    // Building photos: anyone can view (public campus map), only
+    // admins can upload, replace, or delete.
+    match /building-photos/{locId}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
