@@ -1,0 +1,80 @@
+rules_version = '2';
+// Deploy with: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // True only for a signed-in user whose UID has a doc in /admins.
+    // That doc can only be created from the Firebase Console or the
+    // Admin SDK — never from client code — so this can't be
+    // self-granted by signing up.
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    // Map data: anyone can read (it's a public campus map), only
+    // admins can write.
+    match /locations/{locId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /buildings/{bldId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /graphNodes/{nodeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /graphEdges/{edgeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // Site content: the About/Links page (website/Facebook URLs, contact
+    // number — see siteContent/about, written by saveAboutContent() in
+    // firebase-init.js). Same public-read/admin-write shape as the map
+    // data above.
+    match /siteContent/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // Change history: admins can read it and create new entries (every
+    // save/delete in firebase-init.js does this automatically), but
+    // nobody — including admins — can edit or delete existing entries.
+    // An audit log you can rewrite isn't an audit log.
+    match /auditLog/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+    // Visitor analytics (written by logVisitEvent() in firebase-init.js
+    // from the public map, read by admins on logs.html). Anyone may
+    // CREATE an event, but only one of the exact shapes the app writes:
+    // known fields only, server timestamp, short strings. Nobody can
+    // edit or delete events. This can't rate-limit a determined spammer
+    // — pair it with Firebase App Check for that.
+    function optionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+    match /visitEvents/{eventId} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['ts', 'visitorId', 'type', 'locationId', 'locationName', 'category', 'room'])
+                    && request.resource.data.keys().hasAll(['ts', 'visitorId', 'type'])
+                    && request.resource.data.ts == request.time
+                    && request.resource.data.visitorId is string
+                    && request.resource.data.visitorId.size() <= 64
+                    && request.resource.data.type in ['session', 'view']
+                    && optionalString(request.resource.data, 'locationId', 100)
+                    && optionalString(request.resource.data, 'locationName', 200)
+                    && optionalString(request.resource.data, 'category', 50)
+                    && optionalString(request.resource.data, 'room', 100);
+      allow update, delete: if false;
+    }
+    // Admin membership: a user may read their own admin doc (so the
+    // client can check "am I an admin?"), but no one can write here
+    // from the client at all, ever.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

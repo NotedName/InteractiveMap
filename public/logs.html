@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity Logs — Daang Marian</title>
+  <link rel="icon" type="image/png" href="resources/logo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       Activity Logs — standalone admin-only page for viewing and
+       exporting the audit log. Self-contained (own inline styles,
+       own "lg-" class prefix), same dark-gradient visual language as
+       404.html / index.html, but reuses the live Firestore bridge in
+       firebase-init.js (window.fb) rather than duplicating it.
+
+       Light/dark theme mirrors map.html: same localStorage key
+       (smcm_theme) and same default (light unless explicitly set to
+       dark), so the theme carries over between the two pages. Colors
+       that need to flip live in CSS vars here (own "lg-" set, since
+       this page doesn't load style.css); semantic accents (blue/gold/
+       red/green) stay constant across both themes.
+       ============================================================ */
+    :root {
+      --blue-deep:  #1a3a6b;
+      --blue-mid:   #2356a0;
+      --blue-light: #4a90d9;
+      --blue-pale:  #a8c8f0;
+      --gold:       #c9933a;
+      --gold-light: #e8b86d;
+      --red:        #d64545;
+      --green:      #2dbb6a;
+
+      --lg-grad-1: #0a1628;
+      --lg-grad-2: #14294f;
+      --lg-grad-3: #1a3a6b;
+      --lg-radial-1: rgba(74,144,217,0.16);
+      --lg-radial-2: rgba(201,147,58,0.14);
+
+      --lg-text:      #ffffff;
+      --lg-text-dim:  rgba(200,220,255,0.78);
+      --lg-text-dim2: rgba(255,255,255,0.85);
+      --lg-text-faint:rgba(200,220,255,0.45);
+
+      --lg-border:      rgba(100,160,230,0.35);
+      --lg-border-soft: rgba(100,160,230,0.25);
+      --lg-border-hair: rgba(100,160,230,0.14);
+
+      --lg-card-bg:      rgba(36,70,140,0.35);
+      --lg-input-bg:     rgba(255,255,255,0.07);
+      --lg-input-bg-2:   rgba(255,255,255,0.06);
+      --lg-btn-bg:       rgba(255,255,255,0.08);
+      --lg-btn-bg-hover: rgba(255,255,255,0.16);
+      --lg-toast-bg:     rgba(20,41,79,0.96);
+
+      --lg-table-bg:  rgba(255,255,255,0.03);
+      --lg-thead-bg:  #16294f;
+      --lg-row-hover: rgba(74,144,217,0.08);
+
+      --lg-option-bg: var(--blue-deep);
+      --lg-option-fg: #ffffff;
+      --lg-color-scheme: dark;
+    }
+    [data-theme="light"] {
+      --lg-grad-1: #eef3fb;
+      --lg-grad-2: #dce6f5;
+      --lg-grad-3: #c7dbf5;
+      --lg-radial-1: rgba(74,144,217,0.10);
+      --lg-radial-2: rgba(201,147,58,0.10);
+
+      --lg-text:      #12213f;
+      --lg-text-dim:  rgba(20,45,90,0.72);
+      --lg-text-dim2: rgba(20,45,90,0.82);
+      --lg-text-faint:rgba(20,45,90,0.45);
+
+      --lg-border:      rgba(60,100,200,0.25);
+      --lg-border-soft: rgba(60,100,200,0.2);
+      --lg-border-hair: rgba(60,100,200,0.12);
+
+      --lg-card-bg:      rgba(255,255,255,0.85);
+      --lg-input-bg:     rgba(20,40,90,0.05);
+      --lg-input-bg-2:   rgba(20,40,90,0.045);
+      --lg-btn-bg:       rgba(20,40,90,0.06);
+      --lg-btn-bg-hover: rgba(20,40,90,0.12);
+      --lg-toast-bg:     rgba(255,255,255,0.96);
+
+      --lg-table-bg:  rgba(255,255,255,0.6);
+      --lg-thead-bg:  #dbe6f7;
+      --lg-row-hover: rgba(74,144,217,0.10);
+
+      --lg-option-bg: #ffffff;
+      --lg-option-fg: var(--lg-text);
+      --lg-color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    .hidden { display: none !important; }
+    html, body {
+      height: 100%; margin: 0; padding: 0;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--lg-grad-1);
+      color: var(--lg-text);
+    }
+    body { display: flex; flex-direction: column; }
+
+    .lg-bg {
+      position: fixed; inset: 0; z-index: 0;
+      background: linear-gradient(160deg, var(--lg-grad-1) 0%, var(--lg-grad-2) 45%, var(--lg-grad-3) 100%);
+    }
+    .lg-bg::after {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(circle at 20% 15%, var(--lg-radial-1), transparent 55%),
+        radial-gradient(circle at 85% 80%, var(--lg-radial-2), transparent 50%);
+    }
+
+    /* ── Top bar ── */
+    .lg-topbar {
+      position: relative; z-index: 2; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 16px 22px;
+      border-bottom: 1px solid var(--lg-border-soft);
+      backdrop-filter: blur(10px);
+      flex-wrap: wrap;
+    }
+    .lg-brand { display: flex; align-items: center; gap: 12px; }
+    .lg-brand img { width: 34px; height: 34px; object-fit: contain; }
+    .lg-brand-title {
+      font-family: 'Playfair Display', serif; font-weight: 700; font-style: italic;
+      font-size: 18px; color: var(--lg-text); line-height: 1.2;
+    }
+    .lg-brand-sub { font-size: 11px; color: var(--lg-text-dim); }
+    .lg-topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .lg-back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 16px; border-radius: 20px;
+      background: var(--lg-btn-bg); color: var(--lg-text-dim2);
+      border: 1px solid var(--lg-border);
+      font-size: 13px; font-weight: 600; text-decoration: none;
+      transition: background 0.15s, transform 0.12s;
+    }
+    .lg-back-link:hover { background: var(--lg-btn-bg-hover); transform: translateY(-1px); }
+    .lg-back-link svg { width: 15px; height: 15px; }
+    .lg-theme-toggle {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      background: var(--lg-btn-bg); color: var(--lg-text-dim2);
+      border: 1px solid var(--lg-border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.15s, transform 0.12s;
+    }
+    .lg-theme-toggle:hover { background: var(--lg-btn-bg-hover); transform: translateY(-1px); }
+    .lg-theme-toggle svg { width: 17px; height: 17px; }
+
+    /* ── Main content ── */
+    .lg-main {
+      position: relative; z-index: 1; flex: 1;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      padding: 22px;
+    }
+
+    /* ── Centered card (sign-in / access-denied) ── */
+    .lg-center-wrap { flex: 1; display: flex; align-items: center; justify-content: center; }
+    .lg-card {
+      width: 100%; max-width: 380px;
+      background: var(--lg-card-bg);
+      border: 1px solid var(--lg-border);
+      border-radius: 18px; padding: 30px 26px;
+      text-align: center;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+    .lg-card-title { font-family: 'Playfair Display', serif; font-weight: 700; font-style: italic; font-size: 19px; margin-bottom: 6px; }
+    .lg-card-text { font-size: 13px; color: var(--lg-text-dim); line-height: 1.6; margin-bottom: 18px; }
+    .lg-input {
+      width: 100%; padding: 10px 13px; margin-bottom: 10px;
+      border-radius: 8px; border: 1px solid var(--lg-border);
+      background: var(--lg-input-bg); color: var(--lg-text); font-size: 13.5px;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .lg-input::placeholder { color: var(--lg-text-faint); }
+    .lg-pw-wrap { position: relative; margin-bottom: 10px; }
+    .lg-pw-wrap .lg-input { margin-bottom: 0; padding-right: 40px; }
+    .lg-pw-toggle {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 28px; height: 28px; border-radius: 6px;
+      background: transparent; border: none; color: var(--lg-text-dim);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .lg-pw-toggle:hover { background: var(--lg-btn-bg-hover); color: var(--lg-text); }
+    .lg-btn {
+      width: 100%; padding: 11px 18px; border-radius: 22px; border: none;
+      background: var(--blue-light); color: #fff; font-weight: 600; font-size: 13.5px;
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.18s, transform 0.1s;
+    }
+    .lg-btn:hover { background: var(--blue-mid); transform: translateY(-1px); }
+    .lg-btn:active { transform: scale(0.97); }
+    .lg-btn-ghost { background: var(--lg-btn-bg); border: 1px solid var(--lg-border); }
+    .lg-btn-ghost:hover { background: var(--lg-btn-bg-hover); }
+    .lg-error { color: var(--red); font-size: 12px; margin-top: 4px; min-height: 14px; }
+    .lg-field-label {
+      display: block; font-size: 11px; font-weight: 600; color: var(--lg-text-dim);
+      margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.07em;
+    }
+
+    /* ── Toasts — same idea as the ones on map.html: brief, auto-dismissing
+       feedback for sign-in/sign-out that doesn't need a blocking dialog. ── */
+    #lg-toast-container {
+      position: fixed; z-index: 999; top: 16px; right: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+      pointer-events: none;
+    }
+    .lg-toast {
+      display: flex; align-items: flex-start; gap: 10px;
+      min-width: 230px; max-width: 320px;
+      padding: 12px 14px; border-radius: 10px;
+      background: var(--lg-toast-bg); border: 1px solid var(--lg-border);
+      color: var(--lg-text); font-family: 'DM Sans', sans-serif; font-size: 12.5px; line-height: 1.5;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      backdrop-filter: blur(14px);
+      opacity: 0; transform: translateX(24px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      pointer-events: auto; cursor: pointer;
+    }
+    .lg-toast.visible { opacity: 1; transform: translateX(0); }
+    .lg-toast-icon { flex-shrink: 0; display: flex; margin-top: 1px; }
+    .lg-toast-success .lg-toast-icon { color: var(--green); }
+    .lg-toast-error   .lg-toast-icon { color: var(--red); }
+    .lg-toast-info    .lg-toast-icon { color: var(--blue-light); }
+    .lg-toast-title { font-weight: 700; }
+    .lg-toast-msg { flex: 1; min-width: 0; }
+    @media (max-width: 480px) {
+      #lg-toast-container { left: 12px; right: 12px; top: 12px; }
+      .lg-toast { max-width: none; }
+    }
+
+    /* ── Dashboard ── */
+    .lg-dash { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+    /* ── Tabs (each tab = one fetched batch of up to LOG_FETCH_COUNT
+       entries; see pages[] in logs.js) — compact prev/next control
+       instead of a full pill row, so it doesn't eat vertical space. ── */
+    .lg-tabs {
+      flex-shrink: 0; display: flex; align-items: center; gap: 10px;
+    }
+    .lg-tabs:empty { display: none; }
+    .lg-tab-nav {
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; padding: 0;
+      background: var(--lg-btn-bg); color: var(--lg-text-dim2);
+      border: 1px solid var(--lg-border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.15s, transform 0.1s;
+    }
+    .lg-tab-nav svg { width: 14px; height: 14px; }
+    .lg-tab-nav:hover:not(:disabled) { background: var(--lg-btn-bg-hover); }
+    .lg-tab-nav:active:not(:disabled) { transform: scale(0.92); }
+    .lg-tab-nav:disabled { opacity: 0.35; cursor: default; }
+    .lg-tab-label { font-size: 12.5px; font-weight: 600; color: var(--lg-text-dim2); }
+    .lg-tab-batch { font-weight: 400; color: var(--lg-text-dim); }
+    .lg-toolbar {
+      flex-shrink: 0; display: flex; align-items: center; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .lg-toolbar-search {
+      flex: 1; min-width: 180px; padding: 9px 14px; border-radius: 20px;
+      border: 1.5px solid var(--lg-border);
+      background: var(--lg-input-bg-2); color: var(--lg-text); font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .lg-toolbar-search::placeholder { color: var(--lg-text-faint); }
+    .lg-toolbar-search { -webkit-appearance: none; appearance: none; }
+    .lg-toolbar-search::-webkit-search-decoration,
+    .lg-toolbar-search::-webkit-search-cancel-button,
+    .lg-toolbar-search::-webkit-search-results-button,
+    .lg-toolbar-search::-webkit-search-results-decoration { -webkit-appearance: none; appearance: none; }
+    .lg-toolbar-select {
+      padding: 9px 14px; border-radius: 20px;
+      border: 1.5px solid var(--lg-border);
+      background: var(--lg-input-bg-2); color: var(--lg-text); font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .lg-toolbar-select option { background: var(--lg-option-bg); color: var(--lg-option-fg); }
+    .lg-toolbar-date { padding: 8px 10px; color-scheme: var(--lg-color-scheme); }
+    .lg-date-label { font-size: 11.5px; color: var(--lg-text-dim); }
+    .lg-toolbar-btn {
+      padding: 9px 14px; border-radius: 20px; border: 1px solid var(--lg-border);
+      background: var(--lg-btn-bg); color: var(--lg-text); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .lg-toolbar-btn:hover { background: var(--lg-btn-bg-hover); }
+    .lg-toolbar-btn:active { transform: scale(0.96); }
+    .lg-toolbar-btn svg { width: 13px; height: 13px; }
+
+    /* ── Export dropdown (single "Export" button → CSV/Excel/JSON/PDF) ── */
+    .lg-export-wrap { position: relative; }
+    .lg-export-btn svg.lg-caret { width: 10px; height: 10px; margin-left: -2px; }
+    .lg-export-menu {
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
+      min-width: 150px; padding: 6px;
+      background: var(--lg-option-bg); border: 1px solid var(--lg-border);
+      border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .lg-export-menu-item {
+      display: block; width: 100%; text-align: left;
+      padding: 8px 10px; border-radius: 7px; border: none;
+      background: transparent; color: var(--lg-option-fg);
+      font-size: 12.5px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+      cursor: pointer; transition: background 0.12s;
+    }
+    .lg-export-menu-item:hover { background: var(--lg-btn-bg-hover); }
+    .lg-whoami { font-size: 12px; color: var(--lg-text-dim); display: flex; align-items: center; gap: 8px; }
+    .lg-signout-btn {
+      background: rgba(214,69,69,0.5); border: 1px solid rgba(214,69,69,0.7);
+      color: #fff; border-radius: 16px; padding: 5px 12px; font-size: 11.5px;
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+    }
+    .lg-signout-btn:hover { background: rgba(214,69,69,0.7); }
+
+    .lg-meta-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 11.5px; color: var(--lg-text-dim); margin-bottom: 10px; flex-shrink: 0;
+    }
+
+    /* ── Log table ── */
+    .lg-table-wrap {
+      position: relative; flex: 1; min-height: 0; overflow: auto;
+      border: 1px solid var(--lg-border-soft); border-radius: 12px;
+      background: var(--lg-table-bg);
+    }
+    table.lg-table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+    .lg-table col.col-when     { width: 15%; }
+    .lg-table col.col-admin    { width: 20%; }
+    .lg-table col.col-action   { width: 10%; }
+    .lg-table col.col-document { width: 22%; }
+    .lg-table col.col-details  { width: 33%; }
+    .lg-table thead th {
+      position: sticky; top: 0; z-index: 1;
+      background: var(--lg-thead-bg); color: var(--lg-text-dim2);
+      text-align: left; padding: 10px 12px; font-weight: 700;
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--lg-border);
+      white-space: nowrap;
+    }
+    .lg-table tbody td {
+      padding: 9px 12px; border-bottom: 1px solid var(--lg-border-hair);
+      color: var(--lg-text-dim2); vertical-align: top;
+    }
+    .lg-table tbody tr:hover { background: var(--lg-row-hover); }
+    .lg-table .lg-col-when { white-space: nowrap; color: var(--lg-text); font-weight: 600; }
+    .lg-action-tag {
+      display: inline-block; padding: 2px 9px; border-radius: 12px;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .lg-action-save    { background: rgba(45,187,106,0.2); color: var(--green); }
+    .lg-action-delete  { background: rgba(214,69,69,0.2); color: var(--red); }
+    .lg-action-restore { background: rgba(201,147,58,0.22); color: var(--gold-light); }
+    .lg-action-login   { background: rgba(74,144,217,0.22); color: var(--blue-light); }
+    .lg-action-logout  { background: rgba(150,160,185,0.25); color: var(--lg-text-dim2); }
+    .lg-empty-row td { text-align: center; color: var(--lg-text-dim); padding: 30px 12px; }
+
+    .lg-table-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+    .lg-table-wrap::-webkit-scrollbar-thumb { background: rgba(74,144,217,0.4); border-radius: 4px; }
+
+    /* ── Back to top popup, mirrors panel-back-to-top in style.css ──
+       Fixed to the viewport rather than absolute within .lg-table-wrap:
+       absolute only stays pinned if that container's height is reliably
+       clipped, and on some layouts it isn't — fixed avoids depending on
+       that entirely. */
+    .lg-back-to-top {
+      position: fixed; right: 30px; bottom: 30px; z-index: 50;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--blue-light); color: #fff; border: none;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+      opacity: 0; transform: translateY(8px) scale(0.9); pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease;
+    }
+    .lg-back-to-top.visible { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .lg-back-to-top:hover { background: var(--blue-mid); }
+
+    /* ── Log / Analytics view switch ── */
+    .lg-view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .lg-view-switch { flex-shrink: 0; display: flex; gap: 8px; margin-bottom: 14px; }
+    .lg-view-btn {
+      padding: 8px 18px; border-radius: 20px; cursor: pointer;
+      border: 1px solid var(--lg-border); background: var(--lg-btn-bg); color: var(--lg-text-dim2);
+      font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+      transition: background 0.15s;
+    }
+    .lg-view-btn:hover { background: var(--lg-btn-bg-hover); }
+    .lg-view-btn.active { background: var(--blue-light); border-color: var(--blue-light); color: #fff; }
+
+    /* ── Analytics ── */
+    .lg-an-scroll { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; }
+    .lg-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .lg-kpi, .lg-an-card {
+      background: var(--lg-card-bg); border: 1px solid var(--lg-border-soft);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .lg-kpi-value { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 28px; line-height: 1.1; }
+    .lg-kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--lg-text-dim); margin-top: 4px; }
+    .lg-an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+    .lg-an-wide { grid-column: 1 / -1; }
+    .lg-an-card h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--lg-text-dim2); }
+    .lg-an-empty { font-size: 12.5px; color: var(--lg-text-dim); padding: 18px 0; text-align: center; }
+
+    /* Bar chart — plain flex/CSS, no charting library. Each column is
+       [value label][track with the bar][x label]. */
+    .lg-bars { display: flex; gap: 3px; height: 190px; }
+    .lg-bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .lg-bar-val { height: 15px; font-size: 10px; font-weight: 700; text-align: center; color: var(--lg-text-dim2); }
+    .lg-bar-track { flex: 1; display: flex; align-items: flex-end; }
+    .lg-bar { width: 100%; background: var(--blue-light); border-radius: 4px 4px 0 0; }
+    .lg-bar-peak { background: var(--gold); }
+    .lg-bar-label { height: 16px; font-size: 10px; text-align: center; color: var(--lg-text-dim); white-space: nowrap; overflow: visible; }
+
+    table.lg-an-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .lg-an-table th {
+      text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--lg-text-dim2);
+      border-bottom: 1px solid var(--lg-border);
+    }
+    .lg-an-table td { padding: 8px 10px; border-bottom: 1px solid var(--lg-border-hair); color: var(--lg-text-dim2); }
+    .lg-an-table .lg-num { text-align: right; white-space: nowrap; }
+    .lg-hbar-track { height: 6px; border-radius: 3px; background: var(--lg-border-hair); margin-top: 5px; }
+    .lg-hbar { height: 100%; border-radius: 3px; }
+    .lg-cat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+    @media (max-width: 640px) {
+      .lg-table thead th:nth-child(4), .lg-table tbody td:nth-child(4) { display: none; } /* Document ID */
+      .lg-table col.col-document { display: none; }
+      .lg-table col.col-details { width: 55%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="lg-bg"></div>
+
+  <div class="lg-topbar">
+    <div class="lg-brand">
+      <img src="resources/logo.png" alt="SMCM" onerror="this.style.display='none'" />
+      <div>
+        <div class="lg-brand-title">Activity Logs</div>
+        <div class="lg-brand-sub">Daang Marian &middot; Admin</div>
+      </div>
+    </div>
+    <div class="lg-topbar-actions">
+      <div class="lg-whoami hidden" id="lg-topbar-whoami">
+        <span>Signed in as <strong id="lg-whoami-email"></strong></span>
+        <button class="lg-signout-btn" id="lg-signout-btn">Sign Out</button>
+      </div>
+      <button type="button" class="lg-theme-toggle" id="lg-theme-toggle" title="Toggle Theme" aria-label="Toggle Theme">
+        <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <a class="lg-back-link" href="map.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Back to Map
+      </a>
+    </div>
+  </div>
+
+  <div class="lg-main">
+
+    <!-- ── Sign-in card ── -->
+    <div id="lg-signin-wrap" class="lg-center-wrap hidden">
+      <div class="lg-card">
+        <div class="lg-card-title">Admin Sign In</div>
+        <p class="lg-card-text">Sign in with your admin account to view and export the activity log.</p>
+        <!-- Real <form>, same reasoning as admin-login-form in map.html —
+             without one Chrome can offer to fill the toolbar search box
+             with saved admin credentials since it treats every input on
+             the page as one unowned form. -->
+        <form id="lg-signin-form" autocomplete="off">
+          <label class="lg-field-label" for="lg-email">Email</label>
+          <input type="email" id="lg-email" class="lg-input" placeholder="Email" autocomplete="off" />
+          <label class="lg-field-label" for="lg-password">Password</label>
+          <div class="lg-pw-wrap">
+            <input type="password" id="lg-password" class="lg-input" placeholder="Password" autocomplete="off" />
+            <button type="button" class="lg-pw-toggle" id="lg-password-toggle" title="Show password" aria-label="Show password"></button>
+          </div>
+          <button type="submit" class="lg-btn" id="lg-signin-btn">Sign In</button>
+        </form>
+        <div id="lg-signin-error" class="lg-error"></div>
+      </div>
+    </div>
+
+    <!-- ── Access denied card ── -->
+    <div id="lg-denied-wrap" class="lg-center-wrap hidden">
+      <div class="lg-card">
+        <div class="lg-card-title">No Admin Access</div>
+        <p class="lg-card-text">This account (<span id="lg-denied-email"></span>) doesn't have admin access, so it can't view the activity log.</p>
+        <button class="lg-btn lg-btn-ghost" id="lg-denied-signout-btn">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- ── Dashboard ── -->
+    <div id="lg-dash-wrap" class="lg-dash hidden">
+      <div class="lg-view-switch">
+        <button type="button" class="lg-view-btn active" data-view="log">Activity Log</button>
+        <button type="button" class="lg-view-btn" data-view="analytics">Analytics</button>
+      </div>
+
+      <!-- ── Activity log view ── -->
+      <div id="lg-log-view" class="lg-view">
+      <div class="lg-toolbar">
+        <input type="search" id="lg-search" class="lg-toolbar-search" placeholder="Search by email, action, collection, document…" autocomplete="off" />
+        <select id="lg-action-filter" class="lg-toolbar-select">
+          <option value="">All Actions</option>
+          <option value="save">Save</option>
+          <option value="delete">Delete</option>
+          <option value="restore">Restore</option>
+        </select>
+        <label class="lg-date-label" for="lg-date-from">From</label>
+        <input type="date" id="lg-date-from" class="lg-toolbar-select lg-toolbar-date" />
+        <label class="lg-date-label" for="lg-date-to">To</label>
+        <input type="date" id="lg-date-to" class="lg-toolbar-select lg-toolbar-date" />
+        <button class="lg-toolbar-btn" id="lg-date-clear-btn" title="Clear the date range and show everything fetched">All Dates</button>
+        <button class="lg-toolbar-btn" id="lg-refresh-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Refresh</button>
+        <div class="lg-export-wrap">
+          <button type="button" class="lg-toolbar-btn lg-export-btn" id="lg-export-btn" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export
+            <svg class="lg-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="lg-export-menu hidden" id="lg-export-menu" role="menu">
+            <button type="button" class="lg-export-menu-item" data-format="csv" role="menuitem">CSV</button>
+            <button type="button" class="lg-export-menu-item" data-format="excel" role="menuitem">Excel</button>
+            <button type="button" class="lg-export-menu-item" data-format="json" role="menuitem">JSON</button>
+            <button type="button" class="lg-export-menu-item" data-format="pdf" role="menuitem">PDF</button>
+          </div>
+        </div>
+      </div>
+      <div class="lg-meta-row" id="lg-meta-row">
+        <span class="lg-meta-text" id="lg-meta-text"></span>
+        <div class="lg-tabs" id="lg-tabs"></div>
+      </div>
+      <div class="lg-table-wrap" id="lg-table-wrap">
+        <table class="lg-table">
+          <colgroup>
+            <col class="col-when" />
+            <col class="col-admin" />
+            <col class="col-action" />
+            <col class="col-document" />
+            <col class="col-details" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Admin</th>
+              <th>Action</th>
+              <th>Document</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="lg-table-body"></tbody>
+        </table>
+        <button type="button" id="lg-back-to-top" class="lg-back-to-top" title="Back to top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Analytics view (Directions usage) ── -->
+    <div id="lg-analytics-view" class="lg-view hidden">
+      <div class="lg-toolbar">
+        <label class="lg-date-label" for="lg-an-range">Show</label>
+        <select id="lg-an-range" class="lg-toolbar-select">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+        <button class="lg-toolbar-btn" id="lg-an-refresh-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Refresh</button>
+      </div>
+      <div class="lg-meta-row"><span class="lg-meta-text" id="lg-an-meta"></span></div>
+      <div class="lg-an-scroll">
+        <div class="lg-kpis" id="lg-dir-kpis"></div>
+        <div class="lg-an-grid">
+          <div class="lg-an-card lg-an-wide">
+            <h3>Directions requested per day</h3>
+            <div id="lg-dir-chart"></div>
+          </div>
+          <div class="lg-an-card lg-an-wide">
+            <h3>Directions requested per location (destination)</h3>
+            <div id="lg-dir-table"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast notifications (sign-in/sign-out feedback) — see showToast() in logs.js -->
+  <div id="lg-toast-container" aria-live="polite"></div>
+
+<script type="module" src="firebase-init.js"></script>
+<script src="logs.js"></script>
+</body>
+</html>
