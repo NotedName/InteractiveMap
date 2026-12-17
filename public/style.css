@@ -1,0 +1,1700 @@
+/* ============================================================
+   SMCM Campus Map — style.css v5
+   Figma prototype-matched design
+   Blue/indigo theme · Icon rail · Slide panel · Floor overlay
+   ============================================================ */
+
+/* ── Generic hidden utility (existing .hidden rules in this file are
+   all scoped to a specific #id; this is the first one used on plain
+   divs without their own rule, e.g. the admin panel below) ── */
+.hidden { display: none !important; }
+
+/* ── Shared line-art icon (see ICON_PATHS/icon() in map.js) ──
+   stroke="currentColor" on the SVG itself means every icon just
+   inherits whatever color the button/label around it already uses,
+   so it follows light/dark theme automatically without any icon
+   swapping logic. ── */
+.ui-icon { display: inline-block; vertical-align: -3px; flex-shrink: 0; }
+
+/* ── Admin panel ── */
+.admin-block { padding: 16px; }
+.admin-section-title {
+  font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 14px;
+  color: var(--text-main); margin-bottom: 8px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--blue-divider);
+}
+.admin-section-title-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.admin-toggle-btn {
+  background: var(--blue-item); border: 1px solid var(--blue-border); color: var(--text-faint);
+  border-radius: 20px; padding: 4px 10px; font-size: 11px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; white-space: nowrap; text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+.admin-toggle-btn:hover { background: var(--blue-item-h); }
+.admin-toggle-btn:active { transform: scale(0.96); }
+.admin-toggle-btn.active { background: #2de6c8; border-color: #2de6c8; color: #0a1628; font-weight: 600; }
+
+/* ── Admin panel accordion (Buildings / Rooms / Graph Nodes / Graph
+   Edges / 3D Models / Backup / Activity Log) — collapsible sections so
+   the panel isn't one long scroll of every category at once. Header
+   row replaces the old static .admin-section-title; the on/off
+   toggle-btn some sections carry (Nodes/Edges/3D Models) sits beside
+   the collapse toggle, not inside it, so the two clicks don't collide.
+   Body uses the CSS-grid 0fr/1fr trick so it animates open/closed
+   without JS ever measuring the (dynamically rendered) content
+   height. ── */
+.admin-acc-header-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-bottom: 1px solid var(--blue-divider);
+  margin-bottom: 8px; padding-bottom: 6px;
+}
+.admin-acc-toggle {
+  flex: 1; display: flex; align-items: center; gap: 6px;
+  background: none; border: none; padding: 2px 0; margin: 0;
+  font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 14px;
+  color: var(--text-main); cursor: pointer; text-align: left;
+}
+.admin-acc-chevron { flex-shrink: 0; transition: transform 0.18s ease; }
+.admin-acc-toggle[aria-expanded="true"] .admin-acc-chevron { transform: rotate(90deg); }
+.admin-acc-body {
+  display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows 0.2s ease;
+}
+.admin-acc-body.expanded { grid-template-rows: 1fr; }
+.admin-acc-body-inner { overflow: hidden; min-height: 0; }
+.admin-level-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.admin-level-chip {
+  border: 1.5px solid var(--chip-color, #2de6c8); background: transparent; color: var(--text-faint);
+  border-radius: 20px; padding: 3px 10px; font-size: 11px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; opacity: 0.5;
+}
+.admin-level-chip.active { background: var(--chip-color, #2de6c8); color: #0a1628; font-weight: 600; opacity: 1; }
+.admin-node-level-tag {
+  font-size: 10px; color: var(--text-faint); border: 1px solid var(--blue-border);
+  border-radius: 10px; padding: 1px 6px; margin-left: 4px;
+}
+/* Marks a graph node as a pure walkway waypoint (see the "Path-only
+   node" checkbox in buildNodeForm()) — same pill shape as the level
+   tag above, just tinted gold so it reads as a distinct, deliberate
+   flag rather than another level name. */
+.admin-node-pathonly-tag {
+  color: var(--gold-light); border-color: rgba(201,147,58,0.5);
+}
+/* --gold-light text is unreadable against the light theme's pale
+   panel background (it's tuned to pop on the dark panel) — swap to
+   the darker gold variant there. The border stays the same in both
+   themes since it's already dark enough to read on both. */
+[data-theme="light"] .admin-node-pathonly-tag {
+  color: var(--gold-dark);
+}
+/* Section separator inside the Graph Nodes list — splits building/
+   entrance nodes from pure walkway waypoints (pathOnly:true) so the
+   two aren't interleaved in whatever order Firestore returns them. */
+.admin-node-group-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-faint); margin: 12px 0 6px; padding-top: 10px;
+  border-top: 1px dashed var(--blue-divider);
+}
+.admin-node-group-label:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+/* Compact icon-only button sitting next to the From/To node <select>s
+   in the edge editor — arms "pick a node by clicking it on the map"
+   (see armNodePicker() in map.js) as an alternative to hunting for it
+   in the dropdown. flex-shrink:0 keeps it from getting squeezed by
+   the select at narrow panel widths. */
+.admin-pick-node-btn { flex-shrink: 0; }
+.admin-input, .admin-textarea {
+  width: 100%; box-sizing: border-box; padding: 9px 12px; margin-bottom: 8px;
+  border-radius: 8px; border: 1px solid var(--blue-border);
+  background: var(--panel-overlay-1); color: var(--text-main); font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+}
+.admin-textarea { resize: vertical; min-height: 54px; }
+.admin-input::placeholder, .admin-textarea::placeholder { color: var(--text-faint); }
+/* A <select class="admin-input"> (e.g. the "type of building" category
+   picker, the edge From/To pickers) renders fine for its own closed
+   box — that picks up --panel-overlay-1/--text-main like any other
+   admin-input. But the native dropdown *list* of <option>s doesn't
+   honor a translucent background the way the closed box does; browsers
+   fall back to their own default surface (usually white) while the
+   text stays whatever color the theme set, so e.g. dark theme's white
+   text on the browser's white option list goes invisible. Same fix as
+   .dir-select option below: give the option list its own solid,
+   theme-aware colors instead of inheriting the translucent one. */
+select.admin-input option {
+  background: var(--blue-deep);
+  color: #ffffff;
+}
+[data-theme="light"] select.admin-input option {
+  background: #ffffff;
+  color: var(--lp-text);
+}
+/* Field label sitting directly above an .admin-input/.admin-textarea —
+   same look as .dir-field-label so every admin form field is clearly
+   identified instead of relying on the placeholder text alone (which
+   disappears the moment there's a value). */
+.admin-field-label {
+  display: block; font-size: 11px; font-weight: 600; color: var(--text-faint);
+  margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.07em;
+}
+.admin-row-2 .admin-field-label, .admin-row-3 .admin-field-label { margin-top: 0; }
+.admin-error { color: #d64545; font-size: 12px; margin-top: 4px; min-height: 14px; }
+.admin-error.admin-saved-msg { color: #2dbb6a; }
+.admin-whoami {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: var(--text-faint); margin-bottom: 14px;
+  min-width: 0;
+}
+.admin-whoami-label {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.admin-whoami .admin-signout-btn { flex-shrink: 0; }
+.admin-signout-btn, .admin-add-btn, .admin-item-btn {
+  background: var(--blue-item); border: 1px solid var(--blue-border); color: var(--text-main);
+  border-radius: 7px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.admin-signout-btn:hover, .admin-add-btn:hover, .admin-item-btn:hover { background: var(--blue-item-h); }
+.admin-signout-btn:active, .admin-add-btn:active, .admin-item-btn:active { transform: scale(0.96); }
+.admin-add-btn { width: 100%; margin: 8px 0 4px; }
+.admin-add-btn-danger { background: rgba(201,64,64,0.55); border-color: rgba(201,64,64,0.7); color: #fff; }
+.admin-add-btn-danger:hover { background: rgba(201,64,64,0.75); }
+.admin-item-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; margin-bottom: 5px; border-radius: 8px;
+  background: var(--blue-item); border: 1px solid var(--blue-border);
+  font-size: 12.5px; color: var(--text-main);
+}
+/* Filter box sitting above a Nodes/Edges list — same field styling as
+   every other .admin-input, just called out with its own class so it's
+   easy to target/restyle without touching every other admin text field. */
+.admin-filter-input { margin-bottom: 8px; }
+.admin-item-row-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.admin-item-btn.admin-item-btn-edit-shortcut {
+  background: var(--gold); border-color: var(--gold); color: #1a1206;
+  font-weight: 700;
+}
+.admin-item-btn.admin-item-btn-edit-shortcut:hover { background: var(--gold-light); }
+/* Save/confirm action inside an admin form's .admin-row-2 (paired with
+   a plain .admin-item-btn Cancel next to it). Same box — size, radius,
+   padding — as every other admin-item-btn (Cancel, Edit, Delete, View)
+   so the pair reads as two buttons of the same family; only the color
+   marks this one as the primary action, instead of the mismatched
+   big-pill room-path-btn that used to sit here. */
+.admin-item-btn.admin-item-btn-primary {
+  background: var(--blue-light); border-color: var(--blue-light); color: #fff;
+  font-weight: 700;
+}
+.admin-item-btn.admin-item-btn-primary:hover { background: var(--blue-mid); border-color: var(--blue-mid); }
+.admin-edit-form {
+  padding: 10px; margin-bottom: 8px; border-radius: 8px;
+  background: var(--panel-overlay-2); border: 1px solid var(--blue-border);
+}
+.admin-edit-form .admin-input, .admin-edit-form .admin-textarea { margin-bottom: 6px; }
+/* Briefly applied to a node's form when it's opened by clicking its pin
+   on the map (see highlightNodeForm() in map.js), so the admin's eye is
+   drawn straight to it instead of having to scan the whole nodes list. */
+.admin-edit-form.admin-edit-form-highlight {
+  animation: admin-edit-form-glow 1.6s ease-out;
+}
+@keyframes admin-edit-form-glow {
+  0%   { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,147,58,0.45); }
+  100% { border-color: var(--blue-border); box-shadow: none; }
+}
+/* The "+ New Node for This Floor" quick-create box nested inside the
+   room form (see buildRoomForm in map.js) — a lighter inset panel so
+   it reads as "a form within the form" rather than a second sibling
+   card at the same visual weight as the room form itself. */
+.admin-inline-node-create {
+  margin: 2px 0 8px; padding: 10px; border-radius: 8px;
+  background: var(--panel-overlay-1, rgba(255,255,255,0.04));
+  border: 1px dashed var(--blue-border);
+}
+.admin-inline-node-create.hidden { display: none; }
+.admin-inline-node-create .admin-input { margin-bottom: 6px; }
+.admin-inline-node-note {
+  font-size: 11px; line-height: 1.5; color: var(--text-faint);
+  margin-top: 2px;
+}
+.admin-row-2 { display: flex; gap: 6px; margin-bottom: 8px; }
+/* Save/Cancel/Delete rows (Building/Room/Node edit forms) can have a
+   third button — let just that trio wrap onto a second line on a
+   narrow panel instead of squeezing "Save" down to nothing. */
+.admin-row-2:has(.admin-add-btn-danger) { flex-wrap: wrap; }
+.admin-row-2:has(.admin-add-btn-danger) #f-save,
+.admin-row-2:has(.admin-add-btn-danger) #rf-save,
+.admin-row-2:has(.admin-add-btn-danger) #nf-save,
+.admin-row-2:has(.admin-add-btn-danger) #ef-save { flex-basis: 100%; }
+/* The select's own margin-bottom (from .admin-input, above) is part of
+   what a stretched flex item's cross size is measured against, so
+   left as-is it makes .admin-pick-node-btn stretch taller than the
+   select box and sit visibly offset below it. Zero it here — the row
+   itself now carries that same 8px as its own margin-bottom instead,
+   so overall spacing is unchanged but the select and its button box
+   render at the same height, top-aligned. */
+.admin-row-2 .admin-input { flex: 1; margin-bottom: 0; }
+.admin-row-3 { display: flex; gap: 6px; margin-bottom: 8px; }
+.admin-row-3 .admin-input { flex: 1; min-width: 0; }
+.admin-check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-faint); margin-bottom: 8px; }
+.admin-log-entry {
+  padding: 8px 10px; margin-bottom: 6px; border-radius: 8px;
+  background: var(--panel-overlay-3); border: 1px solid var(--blue-divider);
+  font-size: 12px; color: var(--text-faint);
+}
+.admin-log-entry .admin-log-when { color: var(--text-main); font-weight: 600; }
+.admin-log-entry .admin-log-what { margin-top: 2px; }
+
+/* .room-path-btn carries its own 12px left/right margin (see the note
+   near .dir-calc-btn), meant for contexts that already span full-bleed.
+   Inside .admin-block it must instead line up flush with the
+   .admin-input fields above it, which only get admin-block's own
+   padding — otherwise the Sign In button sits inset further than the
+   email/password fields it belongs with. */
+.admin-block > .room-path-btn { margin-left: 0; margin-right: 0; }
+
+/* ── Password field with show/hide toggle ── */
+.password-field-wrap { position: relative; margin-bottom: 8px; }
+.password-field-wrap .admin-input { margin-bottom: 0; padding-right: 38px; }
+.password-toggle-btn {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px; border-radius: 6px;
+  background: transparent; border: none; color: var(--text-faint);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+}
+.password-toggle-btn:hover { background: var(--blue-item); color: var(--text-main); }
+
+/* ── Admin quick-edit shortcut buttons — shown on building/room rows
+   in the normal browsing views (sidebar list, building detail) only
+   while signed in as admin; jumps straight to that item's edit form ── */
+.admin-edit-shortcut {
+  flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--gold); color: #1a1206; border: none;
+  font-size: 12px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background 0.15s, transform 0.1s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+.admin-edit-shortcut:hover { background: var(--gold-light); transform: scale(1.06); }
+
+#admin-coord-readout {
+  position: absolute; z-index: 20; bottom: 14px; left: 14px;
+  background: var(--glass-bg); border: 1px solid var(--blue-border);
+  color: var(--glass-text); font-family: 'DM Sans', sans-serif; font-size: 12px;
+  padding: 6px 10px; border-radius: 6px; pointer-events: none;
+}
+#admin-pick-banner {
+  position: absolute; z-index: 21; top: 14px; left: 50%; transform: translateX(-50%);
+  background: var(--blue-mid); border: 1px solid var(--blue-light);
+  color: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+  padding: 8px 16px; border-radius: 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+}
+
+/* ── Toasts — brief, auto-dismissing feedback for background events
+   (sign-in success/failure, sign-out) that shouldn't interrupt the
+   admin with a blocking dialog the way #app-modal does. Stack in the
+   top-right corner, newest at the bottom of the stack. ── */
+#toast-container {
+  position: fixed; z-index: 999; top: 16px; right: 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  pointer-events: none;
+}
+.toast {
+  display: flex; align-items: flex-start; gap: 10px;
+  min-width: 230px; max-width: 320px;
+  padding: 12px 14px; border-radius: 10px;
+  background: var(--glass-bg-2); border: 1px solid var(--blue-border);
+  color: var(--glass-text); font-family: 'DM Sans', sans-serif; font-size: 12.5px; line-height: 1.5;
+  box-shadow: 0 10px 30px var(--glass-shadow-lg);
+  backdrop-filter: blur(14px);
+  opacity: 0; transform: translateX(24px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  pointer-events: auto; cursor: pointer;
+}
+.toast.visible { opacity: 1; transform: translateX(0); }
+.toast-icon { flex-shrink: 0; display: flex; margin-top: 1px; }
+.toast-success .toast-icon { color: #2dbb6a; }
+.toast-error   .toast-icon { color: #d64545; }
+.toast-info    .toast-icon { color: var(--blue-light); }
+.toast-title { font-weight: 700; color: var(--glass-text); }
+.toast-msg { flex: 1; min-width: 0; }
+@media (max-width: 480px) {
+  #toast-container { left: 12px; right: 12px; top: 12px; }
+  .toast { max-width: none; }
+}
+
+
+:root {
+  --blue-deep:    #1a3a6b;
+  --blue-mid:     #2356a0;
+  --blue-light:   #4a90d9;
+  --blue-pale:    #a8c8f0;
+  --blue-bg:      rgba(30, 60, 120, 0.88);
+  --blue-panel:   rgba(36, 70, 140, 0.93);
+  --blue-item:    rgba(74, 144, 217, 0.25);
+  --blue-item-h:  rgba(74, 144, 217, 0.45);
+  --blue-border:  rgba(100, 160, 230, 0.35);
+  --blue-divider: rgba(100, 160, 230, 0.18);
+
+  --rail-bg:      rgba(20, 45, 100, 0.95);
+  --rail-btn-h:   rgba(74, 144, 217, 0.35);
+
+  --white:        #ffffff;
+  --white-dim:    rgba(255,255,255,0.75);
+  --white-faint:  rgba(255,255,255,0.45);
+  --white-ghost:  rgba(255,255,255,0.15);
+
+  --text-main:    #ffffff;
+  --text-dim:     rgba(255,255,255,0.75);
+  --text-faint:   rgba(255,255,255,0.45);
+
+  --gold:         #c9933a;
+  --gold-light:   #e8b86d;
+  /* --gold-light is deliberately pale so gold text pops against the
+     dark panel — but that same paleness reads as near-invisible
+     against the light theme's pale background. This darker variant
+     is what light mode uses instead, wherever gold text sits directly
+     on the panel/translucent-gold background (not on a solid --gold
+     fill, which already has enough contrast in both themes). */
+  --gold-dark:    #8a5a12;
+
+  --rail-w:       64px;
+  --panel-w:      340px;
+  --panel-anim:   0.28s cubic-bezier(0.4,0,0.2,1);
+
+  /* subtle fill overlays used by the admin panel — theme-aware so
+     white-on-white / black-on-black never happens when the panel
+     background flips between dark and light */
+  --panel-overlay-1: rgba(255,255,255,0.08);
+  --panel-overlay-2: rgba(255,255,255,0.06);
+  --panel-overlay-3: rgba(255,255,255,0.05);
+
+  /* light theme overrides */
+  --lp-bg:        rgba(220,232,250,0.96);
+  --lp-border:    rgba(60,100,200,0.25);
+  --lp-text:      #000000;
+  --lp-dim:       rgba(0,0,0,0.68);
+  --lp-faint:     rgba(0,0,0,0.42);
+  --lp-item:      rgba(60,120,220,0.12);
+  --lp-item-h:    rgba(60,120,220,0.22);
+  --lp-divider:   rgba(60,100,200,0.12);
+  --lp-overlay-1: rgba(20,40,90,0.07);
+  --lp-overlay-2: rgba(20,40,90,0.05);
+  --lp-overlay-3: rgba(20,40,90,0.04);
+
+  /* ── "Glass" surfaces — the small floating UI pieces that sit ON TOP
+     of the map itself (building label, floor hint, floor tabs, floor
+     tooltip, the 2D info popup, the floor-plan viewer modal, the admin
+     coord readout). These are separate from --blue-panel/--text-main
+     because they need their own (more opaque) values against the live
+     map tiles, but they must still flip with the theme like everything
+     else — that flip is what was missing before. ── */
+  --glass-bg:         rgba(13, 27, 60, 0.92);
+  --glass-bg-2:       rgba(10, 22, 52, 0.97);
+  --glass-bg-3:       rgba(8, 18, 42, 0.98);
+  --glass-bg-hover:   rgba(30, 60, 130, 0.95);
+  --glass-close-bg:   rgba(0, 0, 0, 0.5);
+  --glass-close-bg-h: rgba(255, 255, 255, 0.25);
+  --glass-text:       #ffffff;
+  --glass-text-dim:   rgba(200, 220, 255, 0.9);
+  --glass-text-faint: rgba(168, 200, 240, 0.85);
+  --glass-shadow:     rgba(0, 0, 0, 0.4);
+  --glass-shadow-lg:  rgba(0, 0, 0, 0.6);
+  --map-bg:           #0e1d3a;
+}
+
+[data-theme="light"] {
+  --glass-bg:         rgba(255, 255, 255, 0.92);
+  --glass-bg-2:       rgba(255, 255, 255, 0.96);
+  --glass-bg-3:       rgba(255, 255, 255, 0.97);
+  --glass-bg-hover:   rgba(225, 236, 252, 0.98);
+  --glass-close-bg:   rgba(0, 0, 0, 0.1);
+  --glass-close-bg-h: rgba(0, 0, 0, 0.2);
+  --glass-text:       #12213f;
+  --glass-text-dim:   rgba(20, 45, 90, 0.82);
+  --glass-text-faint: rgba(20, 45, 90, 0.6);
+  --glass-shadow:     rgba(30, 60, 120, 0.16);
+  --glass-shadow-lg:  rgba(30, 60, 120, 0.22);
+  --map-bg:           #dce6f5;
+
+  --blue-panel:   var(--lp-bg);
+  --blue-border:  var(--lp-border);
+  --blue-item:    var(--lp-item);
+  --blue-item-h:  var(--lp-item-h);
+  --blue-divider: var(--lp-divider);
+  --text-main:    var(--lp-text);
+  --text-dim:     var(--lp-dim);
+  --text-faint:   var(--lp-faint);
+  --rail-bg:      rgba(180,205,240,0.96);
+  --rail-btn-h:   rgba(60,120,220,0.2);
+  --white-ghost:  rgba(60,100,200,0.1);
+  --panel-overlay-1: var(--lp-overlay-1);
+  --panel-overlay-2: var(--lp-overlay-2);
+  --panel-overlay-3: var(--lp-overlay-3);
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: #0a1628;
+  color: var(--text-main);
+  display: flex;
+  height: 100vh;
+  /* 100vh is a fallback for browsers that don't support dvh — on
+     mobile Safari/Chrome, 100vh is measured against the *largest*
+     possible viewport (address bar hidden), so the layout's bottom
+     edge ends up underneath the browser chrome whenever it's shown.
+     100dvh tracks the *current* visible viewport instead, so the app
+     actually fills (and never overflows) the visible screen as the
+     chrome shows/hides. */
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  /* Establishes body as the containing block for #panel-resizer, which
+     now lives here as a direct sibling of #icon-rail/#main-panel/#map
+     (position:absolute, left computed from --rail-w/--panel-w) — see
+     the #panel-resizer comment below. */
+  position: relative;
+}
+
+/* Removes the gray/blue flash Chrome/Safari draw on every tap, and
+   tells the browser these elements are only ever tapped (not
+   double-tap-zoomed or panned), which also skips the ~300ms delay
+   some mobile browsers still add before firing `click`. Covers every
+   custom control in the app (rail/panel/admin/modal buttons, category
+   tabs, location rows) in one place instead of per-component. */
+button, a, .loc-item, .cat-tab, .sr-item, .admin-item-row {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* ============================================================
+   ICON RAIL
+   ============================================================ */
+#icon-rail {
+  width: var(--rail-w);
+  min-width: var(--rail-w);
+  background: var(--rail-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0;
+  gap: 6px;
+  z-index: 500;
+  border-right: 1px solid var(--blue-border);
+  backdrop-filter: blur(12px);
+}
+
+.rail-btn {
+  width: 44px; height: 44px;
+  background: var(--white-ghost);
+  border: 1px solid var(--blue-border);
+  border-radius: 10px;
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.18s, transform 0.12s;
+  flex-shrink: 0;
+}
+.rail-btn svg { width: 20px; height: 20px; }
+.rail-btn:hover { background: var(--rail-btn-h); transform: scale(1.06); }
+.rail-btn:active { transform: scale(0.94); }
+.rail-btn.active { background: var(--blue-light); border-color: var(--blue-light); color: #fff; }
+
+/* Spins the refresh-map icon while a refresh is in flight; the button
+   itself is also disabled during that time (see map.js) so this is
+   feedback, not the only guard against double-clicks. */
+#rail-refresh-map.spinning svg { animation: rail-spin 0.8s linear infinite; }
+@keyframes rail-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Extra breathing room so the home button doesn't read as part of the
+   menu-toggle button above it */
+.rail-gap-top { margin-top: 14px; }
+
+/* Pushes everything after it (settings + theme) to the bottom of the rail */
+.rail-spacer { flex: 1; }
+
+/* ============================================================
+   MAIN PANEL  (slides in/out)
+   ============================================================ */
+#main-panel {
+  position: relative;
+  width: var(--panel-w);
+  min-width: var(--panel-w);
+  max-width: var(--panel-w);
+  background: var(--blue-panel);
+  display: flex;
+  flex-direction: column;
+  z-index: 400;
+  border-right: 1px solid var(--blue-border);
+  backdrop-filter: blur(14px);
+  transform: translateX(0);
+  transition: transform var(--panel-anim), width var(--panel-anim), min-width var(--panel-anim), max-width var(--panel-anim);
+  overflow: hidden;
+}
+#main-panel.closed {
+  transform: translateX(calc(-1 * var(--panel-w)));
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  border-right: none;
+}
+#main-panel.resizing { transition: none; }
+
+/* ── Sidebar resize handle ──
+   Lives OUTSIDE #main-panel now (a sibling positioned against #map's
+   left edge — see the HTML comment at the resizer's markup) rather
+   than as a #main-panel child. It used to be a child positioned with
+   right:-5px/width:12px, straddling the panel's right border — but
+   #main-panel has overflow:hidden (needed for the closed/collapsed
+   state), which clipped away the part of that 12px strip sitting
+   outside the panel, leaving only the inward-facing sliver actually
+   clickable. That sliver sat exactly on top of the panel's own
+   scrollbar (.panel-view::-webkit-scrollbar, flush against the same
+   edge), so the resizer was silently swallowing every click meant for
+   the scrollbar. Positioning it here, against #map (a flex sibling
+   whose left edge already lines up with rail-w + panel-w), keeps the
+   full width of the handle clickable without ever overlapping the
+   panel's scrollable content. */
+#panel-resizer {
+  position: absolute; top: 0; bottom: 0;
+  left: calc(var(--rail-w) + var(--panel-w) - 6px);
+  width: 12px; cursor: ew-resize; z-index: 401; /* above #main-panel (400) so it stays grabbable right at the shared edge */
+  background: transparent;
+  transition: background 0.15s, left var(--panel-anim);
+  touch-action: none; /* let JS handle the drag instead of the browser scrolling */
+}
+#panel-resizer:hover, #panel-resizer.dragging { background: var(--blue-light); opacity: 0.5; }
+/* No lag chasing the cursor while actively dragging — same reasoning
+   as #main-panel.resizing's transition:none. */
+#panel-resizer.dragging { transition: background 0.15s; }
+/* Adjacent-sibling selector — relies on #panel-resizer sitting directly
+   after #main-panel in the DOM (see map.html). */
+#main-panel.closed + #panel-resizer { display: none; }
+
+/* Hide the search bar while the About / Links view is open — it isn't
+   a searchable list, so a search field there has nothing to do */
+#main-panel:has(#view-about.active) .panel-search-wrap { display: none; }
+
+/* ── "Back to top" popup — appears once the active view (or its inner
+   scroll region, e.g. .location-list) has been scrolled past a
+   threshold; see setupPanelBackToTop() in map.js. Sits inside
+   #main-panel (position:relative) so it stays anchored to the panel,
+   not the viewport, and slides with it when the panel resizes/closes. ── */
+.panel-back-to-top {
+  position: absolute; right: 16px; bottom: 16px; z-index: 60;
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--blue-light); color: #fff; border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  opacity: 0; transform: translateY(8px) scale(0.9); pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease;
+}
+.panel-back-to-top.visible { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+.panel-back-to-top:hover { background: var(--blue-mid); }
+.panel-back-to-top:active { transform: scale(0.94); }
+
+/* ── Panel header (branding) ── */
+.panel-header {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(26,58,107,0.9), rgba(20,45,100,0.95));
+  border-bottom: 1px solid var(--blue-border);
+  padding: 14px 14px 12px;
+}
+.panel-header-inner {
+  display: flex; align-items: center; gap: 10px;
+}
+.panel-logo {
+  width: 38px; height: 38px; border-radius: 50%; object-fit: contain;
+  flex-shrink: 0; border: 1.5px solid rgba(201,147,58,0.5);
+  background: rgba(255,255,255,0.07);
+}
+.panel-header-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 14px; font-weight: 700; color: #fff; line-height: 1.2;
+}
+.panel-header-sub {
+  font-size: 10px; color: rgba(201,147,58,0.9); margin-top: 2px;
+  font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ── Search bar ── */
+.panel-search-wrap {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--blue-divider);
+  position: relative;
+  flex-shrink: 0;
+}
+.panel-search-inner {
+  position: relative;
+  display: flex; align-items: center;
+}
+.ps-icon {
+  position: absolute; left: 11px;
+  width: 16px; height: 16px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+#search-input {
+  width: 100%;
+  background: var(--white-ghost);
+  border: 1.5px solid var(--blue-border);
+  border-radius: 22px;
+  padding: 9px 32px 9px 36px;
+  color: var(--text-main);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+#search-input::placeholder { color: var(--text-faint); }
+/* type="search" (see map.html) draws its own native decorations in some
+   browsers (a built-in clear "x", rounded corners) — remove them since
+   this bar already has a custom #search-clear-btn. */
+#search-input::-webkit-search-decoration,
+#search-input::-webkit-search-cancel-button,
+#search-input::-webkit-search-results-button,
+#search-input::-webkit-search-results-decoration { -webkit-appearance: none; appearance: none; }
+#search-input { -webkit-appearance: none; appearance: none; }
+
+/* ── Search clear button ── */
+.search-clear-btn {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--white-ghost); border: none; color: var(--text-faint);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.search-clear-btn:hover { background: var(--blue-item-h); color: var(--text-main); }
+.search-clear-btn.hidden { display: none; }
+#search-input:focus { border-color: var(--blue-light); }
+
+/* Search results dropdown */
+#search-results {
+  position: absolute; top: calc(100% + 2px); left: 14px; right: 14px;
+  background: var(--rail-bg);
+  border: 1px solid var(--blue-border);
+  border-radius: 10px;
+  z-index: 600; display: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.sr-item {
+  padding: 10px 12px; display: flex; align-items: center; gap: 10px;
+  cursor: pointer; font-size: 13px; transition: background 0.15s;
+}
+.sr-item:hover { background: var(--blue-item-h); }
+.sr-item-name { font-weight: 500; color: var(--text-main); }
+.sr-item-cat  { font-size: 11px; font-weight: 500; }
+
+/* ── Panel views ── */
+.panel-view {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+.panel-view.active { display: flex; animation: view-fade-in 0.22s cubic-bezier(0.4,0,0.2,1); }
+@keyframes view-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* Respect reduced-motion preference for the view-switch animation and
+   the modal's entrance (see .cm-modal below) */
+@media (prefers-reduced-motion: reduce) {
+  .panel-view.active { animation: none; }
+}
+.panel-view, .location-list { direction: rtl; } /* scrollbar on the left, away from #panel-resizer */
+.panel-view > *, .location-list > * { direction: ltr; }
+.panel-view::-webkit-scrollbar { width: 4px; }
+.panel-view::-webkit-scrollbar-thumb { background: rgba(74,144,217,0.4); border-radius: 4px; }
+
+/* ── Category tabs ── */
+.cat-tabs {
+  display: flex; gap: 5px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--blue-divider);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.cat-tab {
+  padding: 5px 11px; border-radius: 20px;
+  border: 1.5px solid var(--blue-border);
+  font-size: 11px; font-weight: 500;
+  color: var(--text-dim);
+  cursor: pointer; background: transparent;
+  white-space: nowrap; transition: all 0.18s;
+}
+.cat-tab:hover { border-color: var(--blue-pale); color: var(--blue-pale); }
+.cat-tab:active { transform: scale(0.95); }
+.cat-tab.active { background: var(--blue-light); border-color: var(--blue-light); color: #fff; font-weight: 700; }
+
+/* ── Location list ── */
+.location-list { flex: 1; overflow-y: auto; padding: 8px 10px; -webkit-overflow-scrolling: touch; }
+.location-list::-webkit-scrollbar { width: 4px; }
+.location-list::-webkit-scrollbar-thumb { background: rgba(74,144,217,0.35); border-radius: 4px; }
+
+.section-label {
+  font-size: 10px; letter-spacing: 0.11em; text-transform: uppercase;
+  color: var(--text-faint); padding: 8px 8px 5px;
+  display: flex; align-items: center; gap: 6px;
+}
+.section-label .ui-icon { flex-shrink: 0; }
+
+.loc-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  cursor: pointer;
+  margin-bottom: 4px;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  border: 1px solid transparent;
+}
+.loc-item:hover  {
+  background: var(--blue-item-h); border-color: var(--blue-border);
+  transform: translateX(2px);
+}
+.loc-item:active { transform: translateX(2px) scale(0.985); }
+.loc-item.active { background: var(--blue-item); border-color: var(--blue-light); }
+
+.loc-item .loc-badge-row {
+  display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap;
+}
+.loc-badge {
+  font-size: 10px; font-weight: 700; padding: 1px 5px;
+  border-radius: 4px;
+}
+.loc-badge.badge-3d {
+  background: rgba(74,144,217,0.25); color: #7ec8e8;
+  border: 1px solid rgba(74,144,217,0.4);
+}
+.loc-badge.badge-fp {
+  background: rgba(45,187,106,0.2); color: #5dd49a;
+  border: 1px solid rgba(45,187,106,0.35);
+}
+/* The pastel badge text above reads fine on the dark panel but washes
+   out against the pale light-mode background — swap in darker,
+   more-saturated variants of the same hues so both badges stay
+   legible after a theme switch. */
+[data-theme="light"] .loc-badge.badge-3d {
+  background: rgba(35,86,160,0.14); color: #1c5ea3;
+  border-color: rgba(35,86,160,0.32);
+}
+[data-theme="light"] .loc-badge.badge-fp {
+  background: rgba(20,140,80,0.14); color: #1a8f57;
+  border-color: rgba(20,140,80,0.32);
+}
+
+.loc-item.has-model .loc-name::after { content: none; }
+.loc-item.has-floor .loc-name::after { content: none; }
+
+.loc-icon {
+  width: 38px; height: 38px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.loc-info { flex: 1; min-width: 0; }
+.loc-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); }
+.loc-sub  { font-size: 11px; margin-top: 1px; font-weight: 500; }
+.loc-arrow { font-size: 13px; flex-shrink: 0; color: var(--text-faint); }
+/* .loc-sub's color is set inline per-category (see CATEGORY in map.js)
+   and reads fine against the plain panel background — but the
+   Facility category's blue (#3a8fc9) is close enough in hue to the
+   hover/active blue tint (--blue-item-h/--blue-item) that the two
+   blend together on a hovered or selected item, which is what made
+   "Facility" hard to read under GYM Canteen in the screenshot. A
+   dark halo behind the text keeps any category color readable
+   against any background tint without having to special-case
+   Facility specifically or touch the category colors themselves. */
+.loc-item:hover .loc-sub,
+.loc-item.active .loc-sub,
+.sr-item:hover .sr-item-cat {
+  text-shadow: 0 0 5px rgba(0,0,0,0.55), 0 1px 2px rgba(0,0,0,0.5);
+}
+[data-theme="light"] .loc-item:hover .loc-sub,
+[data-theme="light"] .loc-item.active .loc-sub,
+[data-theme="light"] .sr-item:hover .sr-item-cat {
+  text-shadow: 0 0 5px rgba(255,255,255,0.75), 0 1px 2px rgba(255,255,255,0.7);
+}
+
+/* ── Back button ── */
+.panel-back-row {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--blue-panel);
+  padding: 10px 12px 6px;
+  border-bottom: 1px solid var(--blue-divider);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.panel-back-btn {
+  background: var(--blue-item);
+  border: 1px solid var(--blue-border);
+  border-radius: 8px;
+  color: var(--text-dim);
+  font-size: 12px; font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.panel-back-btn:hover { background: var(--blue-item-h); color: var(--text-main); }
+
+/* Groups multiple icon buttons on the right side of a panel-back-row
+   (e.g. room-share-btn + the admin-only room-detail-edit-btn) so they
+   sit together as one flex child instead of space-between spreading
+   them apart when the admin button becomes visible. */
+.panel-back-row-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* ── Share button — circular icon button in a panel-back-row, for
+   copying a direct link to the building/room currently open (see
+   bld-share-btn / room-share-btn in map.js). Neutral styling (not
+   gold/admin-branded) since this is available to every visitor. ── */
+.panel-share-btn {
+  flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--blue-item); border: 1px solid var(--blue-border);
+  color: var(--text-dim); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+.panel-share-btn:hover { background: var(--blue-item-h); color: var(--text-main); transform: scale(1.06); }
+.panel-share-btn:active { transform: scale(0.94); }
+
+/* ── Building detail view ── */
+.bld-photo-wrap {
+  position: relative;
+  margin: 10px 12px 6px;
+  border-radius: 10px; overflow: hidden;
+  flex-shrink: 0;
+}
+.bld-photo-placeholder {
+  aspect-ratio: 16 / 9; min-height: 90px;
+  background: var(--blue-item);
+  border: 1.5px solid var(--blue-border);
+  border-radius: 10px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px; color: var(--text-faint); font-size: 12px;
+}
+.bld-photo-placeholder span:first-child { font-size: 30px; }
+.bld-photo-img {
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 10px; border: 1.5px solid var(--blue-border);
+  display: block;
+}
+.bld-photo-admin-controls {
+  position: absolute; top: 8px; right: 8px;
+  display: flex; gap: 6px; z-index: 2;
+}
+.bld-photo-admin-btn {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(10,22,52,0.75); border: 1px solid var(--blue-border);
+  color: #fff; font-size: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(6px); transition: background 0.15s;
+}
+.bld-photo-admin-btn:hover { background: var(--blue-mid); }
+.bld-photo-admin-btn-danger:hover { background: rgba(201,64,64,0.75); }
+.bld-photo-admin-btn.active,
+.room-photo-admin-btn.active,
+.gallery-admin-btn.active { background: var(--gold); border-color: var(--gold); color: #1a1206; }
+
+/* ── Photo reposition mode — shared by the building photo, room photo,
+   and gallery photo boxes. While active, dragging on the image sets
+   which part of it stays visible inside its fixed 16:9 box (CSS
+   object-position), instead of only ever getting object-fit:cover's
+   automatic center-crop. ── */
+.bld-photo-wrap.repositioning .bld-photo-img,
+.room-photo-wrap.repositioning .room-photo-img,
+.gallery-wrap.repositioning img { cursor: crosshair; touch-action: none; }
+.bld-photo-wrap.repositioning::after,
+.room-photo-wrap.repositioning::after,
+.gallery-wrap.repositioning::after {
+  content: 'Drag the photo to reposition it';
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  background: rgba(10,22,52,0.82); color: #fff;
+  font-family: 'DM Sans', sans-serif; font-size: 10.5px; font-weight: 600;
+  padding: 5px 11px; border-radius: 20px; white-space: nowrap;
+  pointer-events: none; z-index: 5;
+}
+
+.bld-locations-label {
+  padding: 8px 14px 4px;
+  font-size: 12px; font-weight: 700;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+#bld-room-list { padding: 4px 10px; flex-shrink: 0; }
+
+.room-list-item {
+  background: var(--blue-item);
+  border: 1px solid var(--blue-border);
+  border-radius: 9px;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  display: flex; align-items: center; gap: 10px;
+}
+.room-list-item:hover { background: var(--blue-item-h); border-color: var(--blue-light); }
+.room-list-item-icon {
+  font-size: 18px; width: 34px; height: 34px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--blue-bg); border-radius: 8px; border: 1px solid var(--blue-border);
+}
+.room-list-item-body { flex: 1; min-width: 0; }
+.room-list-item-name  { font-size: 13px; font-weight: 600; color: var(--text-main); }
+.room-list-item-floor { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+.room-list-item-arrow { font-size: 16px; color: var(--text-faint); flex-shrink: 0; }
+.room-list-item.restricted { cursor: default; opacity: 0.55; }
+.room-list-item.restricted:hover { background: var(--blue-item); border-color: var(--blue-border); }
+
+/* Floor group header inside building room list */
+.room-floor-header {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--gold);
+  padding: 10px 2px 5px; margin-bottom: 6px; margin-top: 2px;
+  border-bottom: 1px solid var(--blue-divider);
+}
+
+/* visit stats */
+.bld-stats-section { padding: 10px 14px 6px; flex-shrink: 0; }
+.bld-stats-title { font-size: 12px; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; }
+.bld-stats-grid { display: flex; gap: 6px; }
+.bld-stat-col {
+  flex: 1; background: var(--blue-item); border: 1px solid var(--blue-border);
+  border-radius: 8px; padding: 6px 8px; text-align: center;
+}
+.bsc-header { font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.08em; }
+.bsc-val    { font-size: 15px; font-weight: 700; color: var(--text-main); margin-top: 3px; }
+.bld-stats-label-row { font-size: 11px; color: var(--text-faint); margin-top: 6px; }
+
+/* mini bar chart */
+.bld-chart-section { padding: 8px 14px 14px; flex-shrink: 0; }
+.bld-chart-title { font-size: 12px; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; }
+.bld-chart-wrap {
+  background: var(--blue-item);
+  border: 1px solid var(--blue-border);
+  border-radius: 9px; padding: 10px 10px 6px;
+  height: 90px; display: flex; align-items: flex-end; gap: 6px;
+}
+.bc-bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bc-bar {
+  width: 100%; border-radius: 4px 4px 0 0;
+  background: var(--blue-light); min-height: 4px;
+  transition: height 0.4s ease;
+}
+.bc-label { font-size: 8px; color: var(--text-faint); text-align: center; white-space: nowrap; }
+
+/* ── Room detail view ── */
+.room-photo-wrap {
+  position: relative;
+  margin: 10px 12px 0;
+  flex-shrink: 0;
+  border-radius: 10px; overflow: hidden;
+}
+.room-photo-placeholder {
+  aspect-ratio: 16 / 9; min-height: 90px;
+  background: var(--blue-item);
+  border: 1.5px solid var(--blue-border);
+  border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; color: var(--text-faint); font-size: 13px;
+}
+.room-photo-img {
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 10px; border: 1.5px solid var(--blue-border);
+  display: block;
+}
+.room-photo-admin-controls {
+  position: absolute; top: 8px; right: 8px;
+  display: flex; gap: 6px; z-index: 2;
+}
+.room-photo-admin-btn {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(10,22,52,0.75); border: 1px solid var(--blue-border);
+  color: #fff; font-size: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(6px); transition: background 0.15s;
+}
+.room-photo-admin-btn:hover { background: var(--blue-mid); }
+.room-photo-admin-btn-danger:hover { background: rgba(201,64,64,0.75); }
+
+/* ── Gallery (2D popup) admin add/remove photo controls ──
+   Anchored top-LEFT, not top-right: the popup's own close button
+   (.info-close) sits top-right of #info-panel, and since .gallery-wrap
+   sits flush against that same corner, a top-right anchor here used
+   to land right on top of it. Top-left keeps both fully clickable. */
+.gallery-admin-controls {
+  position: absolute; top: 8px; left: 8px;
+  display: flex; gap: 6px; z-index: 3;
+}
+.gallery-admin-btn {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(10,22,52,0.75); border: 1px solid var(--blue-border);
+  color: #fff; font-size: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(6px); transition: background 0.15s;
+}
+.gallery-admin-btn:hover { background: var(--blue-mid); }
+.gallery-admin-btn-danger:hover { background: rgba(201,64,64,0.75); }
+.room-path-btn {
+  margin: 10px 12px 0;
+  background: var(--blue-light);
+  color: #fff; border: none; border-radius: 22px;
+  padding: 9px 18px; font-size: 13px; font-weight: 600;
+  cursor: pointer; font-family: 'DM Sans', sans-serif;
+  display: flex; align-items: center; gap: 6px;
+  transition: background 0.18s, transform 0.1s;
+  flex-shrink: 0;
+}
+.room-path-btn:hover { background: var(--blue-mid); transform: translateY(-1px); }
+
+.room-detail-body { padding: 12px 14px 20px; }
+.room-detail-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px; font-weight: 700; color: var(--text-main);
+  margin-bottom: 6px;
+}
+.room-detail-desc { font-size: 12.5px; color: var(--text-dim); line-height: 1.6; margin-bottom: 12px; }
+.room-detail-schedule-label,
+.room-detail-personnel-label {
+  font-size: 11px; font-weight: 700; color: var(--text-faint);
+  text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: 6px;
+}
+.room-detail-schedule {
+  background: var(--blue-item);
+  border: 1px solid var(--blue-border);
+  border-radius: 8px; padding: 8px 10px;
+  min-height: 50px; margin-bottom: 12px;
+  font-size: 12px; color: var(--text-dim);
+}
+.room-personnel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.room-person {
+  background: var(--blue-item);
+  border: 1px solid var(--blue-border);
+  border-radius: 8px; padding: 7px 10px;
+  display: flex; align-items: center; gap: 7px;
+}
+.room-person-avatar {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: var(--blue-mid); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+}
+.room-person-info { font-size: 10px; color: var(--text-faint); line-height: 1.4; }
+
+/* ── Directions view ── */
+.dir-body { padding: 12px 14px; }
+.dir-title { font-size: 15px; font-weight: 700; color: var(--text-main); margin-bottom: 12px; }
+.dir-field-label { font-size: 11px; font-weight: 600; color: var(--text-faint); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.07em; }
+.dir-field {
+  background: var(--white-ghost);
+  border: 1.5px solid var(--blue-border);
+  border-radius: 22px;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: var(--text-main);
+  margin-bottom: 10px;
+}
+.dir-select {
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23ffffff' d='M6 8L1.5 3h9z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+}
+/* the white chevron above is invisible on the light theme's pale
+   --white-ghost dropdown background, so swap it for a dark chevron */
+[data-theme="light"] .dir-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2312213f' d='M6 8L1.5 3h9z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+}
+/* The <select> itself picks up --white-ghost/--text-main fine, but the
+   native popup list of <option>s doesn't honor a translucent
+   background — browsers render it against their own default (usually
+   white), so light-on-white or dark-on-dark text can go unreadable
+   depending on theme. Give the option list its own solid, theme-aware
+   colors instead of inheriting the select's translucent one. */
+.dir-select option {
+  background: var(--blue-deep);
+  color: #ffffff;
+}
+[data-theme="light"] .dir-select option {
+  background: #ffffff;
+  color: var(--lp-text);
+}
+/* Wraps exactly [From label, From select, To label, To select] — that
+   symmetry (same label height + same select height on each side) means
+   a plain top:50% centers the button exactly on the seam between the
+   two fields, without hardcoding any pixel offsets that would drift if
+   the field styling ever changes.
+   The selects inside this wrap give up a slice of their own width
+   (GUTTER) so the swap button lives in a dedicated column of its own
+   next to them, rather than floating on top of the field — where it
+   used to sit right above each select's built-in dropdown chevron and
+   made that whole edge look cluttered. */
+.dir-swap-wrap { position: relative; --dir-swap-gutter: 46px; }
+.dir-swap-wrap .dir-select { width: calc(100% - var(--dir-swap-gutter)); }
+/* Room sub-pickers (From Room / To Room) — same field styling as the
+   building selects above, but full-width since there's no swap button
+   sharing this row. */
+.dir-subrow .dir-select { width: 100%; }
+.dir-subrow-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.dir-subrow-head .dir-field-label { margin-bottom: 0; }
+.dir-clear-room { background: none; border: none; color: var(--blue-pale, #a8c8f0); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; padding: 2px 6px; border-radius: 8px; }
+.dir-clear-room:hover { background: rgba(255,255,255,0.12); color: #fff; }
+/* room-path-btn locks dir-to-select/dir-to-room-select via the
+   `disabled` attribute so "Get Directions" from inside a room can't
+   have its destination changed out from under it — this just makes
+   that state visibly obvious rather than looking like a stuck field. */
+.dir-select:disabled { opacity: 0.55; cursor: not-allowed; }
+.dir-swap-btn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue-mid);
+  border: 1.5px solid var(--blue-border);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  color: #ffffff;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s, transform 0.15s;
+  z-index: 1;
+}
+.dir-swap-btn:hover { background: var(--blue-light); }
+.dir-swap-btn:active { transform: translateY(-50%) scale(0.92); }
+/* Disabled alongside dir-to-select/dir-to-room-select when a room's own
+   "Get Directions" button has locked the destination (see setToLocked
+   in map.js) — swapping would let that locked room slide over onto the
+   From side, so it's turned off rather than just left clickable but
+   inert. */
+.dir-swap-btn:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+.dir-swap-btn:disabled:hover { background: var(--blue-mid); }
+.dir-swap-btn:disabled:active { transform: translateY(-50%); }
+
+/* .admin-item-btn-primary has no side margin of its own, so it lines
+   up flush with the dir-body padding — this is the "Show Route" CTA's
+   standalone full-width look (when its Cancel/Share siblings are
+   hidden, i.e. no route drawn yet); the buttons-in-a-row look is
+   handled by .admin-row-2 with the inline flex:1 on the button.
+   The 12px gap above this row used to live on .dir-calc-btn itself
+   (margin-top), which only pushed *that* button down and left its
+   Cancel/Share siblings sitting flush with the row's top — the row
+   carries it instead so every button in it shares the same top edge. */
+.dir-calc-btn {
+  width: 100%;
+  justify-content: center;
+}
+.dir-body .admin-row-2 {
+  margin-top: 12px;
+  align-items: center;
+}
+.dir-routes-label { font-size: 12px; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; }
+.dir-route-btn {
+  background: var(--blue-light); color: #fff; border: none;
+  border-radius: 22px; padding: 8px 18px;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  margin-bottom: 6px; font-family: 'DM Sans', sans-serif;
+  transition: background 0.15s;
+}
+.dir-route-btn:hover { background: var(--blue-mid); }
+#dir-distance { font-size: 13px; color: var(--text-main); margin-top: 6px; }
+/* Route errors live in the panel, next to the thing that failed, instead of
+   in a blocking popup. Tinted rather than solid red so it stays calm. */
+.dir-error {
+  margin-top: 8px; padding: 9px 12px; border-radius: 8px;
+  font-size: 12.5px; line-height: 1.45; color: var(--text-main);
+  background: rgba(214,69,69,0.16); border: 1px solid rgba(214,69,69,0.55);
+}
+
+/* ── About view ── */
+.about-logo-wrap {
+  padding: 24px 20px 12px;
+  display: flex; justify-content: center;
+  flex-shrink: 0;
+}
+.about-logo { width: 55%; max-width: 260px; height: auto; aspect-ratio: 1 / 1; border-radius: 50%; object-fit: contain; }
+.about-links { padding: 8px 14px; display: flex; flex-direction: column; gap: 10px; }
+.about-link-btn {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--blue-item);
+  border: 1.5px solid var(--blue-border); border-radius: 10px;
+  padding: 14px 18px; font-size: 14px; font-weight: 600;
+  color: var(--text-main); text-decoration: none; text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+.about-link-btn:hover { background: var(--blue-item-h); border-color: var(--blue-light); }
+.about-link-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; color: var(--text-dim); }
+.about-link-icon svg { width: 100%; height: 100%; overflow: visible; }
+.about-link-icon svg * { stroke-width: 1.8; }
+.about-link-btn:hover .about-link-icon { color: var(--text-main); }
+.about-contact-label { font-size: 12px; color: var(--text-faint); margin-top: 4px; }
+.about-contact-val { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+
+/* ── About view — inline admin edit mode ── */
+.about-link-edit-row { padding: 10px; }
+.about-link-edit-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.about-link-edit-header .about-link-icon { color: var(--text-dim); }
+.about-link-edit-header .admin-input { flex: 1; margin-bottom: 0; }
+.about-link-edit-row .admin-row-2 { margin-bottom: 6px; }
+.about-link-edit-row .admin-row-2:last-child { margin-bottom: 0; }
+.about-link-edit-row .about-edit-url { margin-bottom: 0; }
+.about-link-edit-row .about-edit-remove {
+  width: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+}
+.about-edit-actions { display: flex; gap: 8px; margin-top: 10px; }
+.about-edit-actions .admin-add-btn { margin: 0; }
+.about-edit-actions .admin-item-btn { flex-shrink: 0; }
+
+/* ============================================================
+   MAP CONTAINER
+   ============================================================ */
+#map {
+  flex: 1; position: relative;
+  background: var(--map-bg);
+}
+.webgl-fallback-msg { color: var(--text-main); }
+
+/* ── Map loading overlay — visible by default (see the inline markup
+   in map.html), hidden by hideMapLoadingOverlay() in map.js once
+   boot() finishes fetching Firestore data and building the panel
+   list/3D models. Sits above the maplibre canvas but below the
+   panel/info-panel/rail (see z-index). ── */
+#map-loading-overlay {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px;
+  background: linear-gradient(160deg, #0a1628 0%, #14294f 45%, #1a3a6b 100%);
+  transition: opacity 0.35s ease;
+}
+/* Deliberately NOT the shared .hidden utility above — that's
+   display:none !important, which would skip this fade entirely. */
+#map-loading-overlay.map-loading-done { opacity: 0; pointer-events: none; }
+.map-loading-spinner {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 3px solid rgba(168,200,240,0.25);
+  border-top-color: var(--gold-light);
+  animation: rail-spin 0.8s linear infinite;
+}
+.map-loading-text {
+  font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 13.5px;
+  color: rgba(200,220,255,0.85);
+}
+
+.maplibregl-ctrl-top-right { top: 16px !important; right: 16px !important; }
+/* ============================================================
+   INFO PANEL
+   ============================================================ */
+#info-panel {
+  position: absolute; top: 16px; left: 16px; bottom: 16px;
+  width: 300px;
+  background: var(--glass-bg-2);
+  border: 1px solid var(--blue-border);
+  border-radius: 18px;
+  overflow-y: auto; z-index: 200;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.28s, transform 0.28s cubic-bezier(0.4,0,0.2,1);
+  transform: translateX(-20px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 48px rgba(0,0,0,0.6);
+  display: flex; flex-direction: column;
+}
+#info-panel.visible {
+  opacity: 1; pointer-events: all;
+  transform: translateX(0);
+}
+#info-panel::-webkit-scrollbar { width: 3px; }
+#info-panel::-webkit-scrollbar-thumb { background: rgba(74,144,217,0.4); border-radius: 4px; }
+
+.info-close {
+  position: absolute; top: 10px; right: 10px;
+  background: var(--glass-close-bg); border: none; color: var(--glass-text);
+  width: 30px; height: 30px; border-radius: 50%;
+  font-size: 13px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10; transition: background 0.15s;
+}
+.info-close:hover { background: rgba(201,64,64,0.75); color: #fff; }
+
+.gallery-wrap {
+  width: 100%; aspect-ratio: 16 / 9;
+  background: var(--glass-bg-3);
+  border-radius: 18px 18px 0 0;
+  overflow: hidden; position: relative; flex-shrink: 0;
+}
+.gallery-wrap img#gal-main {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.gallery-placeholder {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: linear-gradient(160deg, var(--glass-bg-3) 0%, var(--glass-bg) 60%, var(--glass-bg-3) 100%);
+  color: var(--glass-text);
+}
+.gal-nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  background: var(--glass-close-bg); border: none; color: var(--glass-text);
+  width: 32px; height: 32px; border-radius: 50%;
+  font-size: 18px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px); transition: background 0.2s;
+}
+.gal-nav:hover { filter: brightness(1.2); }
+.gal-prev { left: 8px; }
+.gal-next { right: 8px; }
+.gallery-meta { display: flex; align-items: center; justify-content: space-between; padding: 5px 14px 2px; }
+.gallery-thumbs { display: flex; gap: 5px; overflow-x: auto; padding: 5px 14px 3px; }
+.gallery-thumb {
+  width: 44px; height: 33px; object-fit: cover; border-radius: 5px;
+  cursor: pointer; flex-shrink: 0; opacity: 0.5;
+  border: 2px solid transparent; transition: all 0.18s;
+}
+.gallery-thumb.active { border-color: var(--blue-light); opacity: 1; }
+.gallery-counter { font-size: 10px; color: var(--text-faint); white-space: nowrap; }
+
+.info-body { padding: 12px 16px 20px; flex: 1; }
+.info-top-row { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 8px; }
+.info-icon-big { font-size: 30px; flex-shrink: 0; line-height: 1; margin-top: 3px; }
+.info-cat-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: #fff; margin-bottom: 5px;
+  opacity: 0.92;
+}
+.info-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px; line-height: 1.3; color: var(--glass-text); font-weight: 700;
+}
+.info-hours {
+  font-size: 11px; color: var(--text-faint); margin-bottom: 8px;
+  display: flex; align-items: center; gap: 5px;
+  background: var(--white-ghost); border-radius: 6px; padding: 5px 9px;
+}
+/* Line-art clock instead of the 🕐 emoji: a currentColor-tinted
+   shape masked by an inline SVG, so it re-colors with .info-hours'
+   own color (var(--text-faint)) automatically on light/dark, the
+   same way the JS-rendered .ui-icon svgs do. */
+.info-hours::before {
+  content: '';
+  display: inline-block;
+  width: 12px; height: 12px; flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: contain; mask-size: contain;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpolyline points='12 7 12 12 15.5 14'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpolyline points='12 7 12 12 15.5 14'/%3E%3C/svg%3E");
+}
+.info-divider { height: 1px; background: var(--blue-divider); margin: 9px 0; }
+.info-desc { font-size: 12px; line-height: 1.7; color: var(--text-dim); }
+.info-3d-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(58,143,201,0.18); border: 1px solid rgba(58,143,201,0.38);
+  color: #7ec8e8; border-radius: 6px; padding: 4px 9px;
+  font-size: 11px; font-weight: 600; margin: 6px 0;
+}
+[data-theme="light"] .info-3d-badge {
+  background: rgba(35,86,160,0.12); border-color: rgba(35,86,160,0.3);
+  color: #1c5ea3;
+}
+.amenities-label {
+  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-faint); margin-bottom: 6px; font-weight: 700;
+}
+.amenities-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+.amenity-chip {
+  padding: 4px 10px; border-radius: 16px;
+  background: var(--white-ghost); border: 1px solid var(--blue-border);
+  font-size: 11px; color: var(--text-dim); white-space: nowrap;
+}
+.info-navigate {
+  margin-top: 4px; padding: 11px 16px;
+  background: var(--blue-light); color: #fff;
+  border: none; border-radius: 10px;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700;
+  cursor: pointer; width: 100%;
+  transition: background 0.2s, transform 0.1s;
+}
+.info-navigate:hover { background: var(--blue-mid); transform: translateY(-1px); }
+.info-navigate:active { transform: translateY(0) scale(0.98); }
+/* Get Directions variant of .info-navigate — used in the location info
+   popup (#info-directions-btn), sitting between Fly to Location and
+   Edit. Only the color sets it apart there; it shares the same shape
+   (radius, width, edge alignment) as its two siblings so the group of
+   three reads as one consistent set instead of one outlier pill
+   squeezed between two rectangular buttons.
+   NOTE: this class used to also cover #bld-directions-btn (the
+   standalone "Get Directions" button atop a building's room list —
+   see .bld-directions-btn below instead). That button has no siblings
+   to match shapes with and sits in a wider panel, so giving it this
+   same full-width/10px-radius shape made it look like an oversized
+   flat bar rather than a button. Keep these two separate: whatever
+   shape suits the popup's matched trio doesn't necessarily suit a
+   lone CTA elsewhere. */
+/* Everything else in the popup (Fly to Location, Share, Edit) is secondary:
+   outlined, so the filled gold Get Directions is the one obvious action. The
+   standalone building button (.bld-directions-btn) keeps its own filled style. */
+.info-navigate:not(.info-navigate-accent):not(.bld-directions-btn) {
+  background: transparent; color: var(--glass-text);
+  border: 1.5px solid var(--blue-border); font-weight: 600;
+}
+.info-navigate:not(.info-navigate-accent):not(.bld-directions-btn):hover { background: var(--blue-item); }
+.info-navigate.info-navigate-accent {
+  background: var(--gold); color: #fff;
+}
+.info-navigate.info-navigate-accent:hover { background: var(--gold-light); transform: translateY(-1px); }
+.info-navigate.info-navigate-accent:active { transform: translateY(0) scale(0.98); }
+
+/* Standalone "Get Directions" button atop a building's room list
+   (#bld-directions-btn) — unlike info-navigate-accent above, this one
+   has no matching siblings to align shapes with, so it gets its own
+   pill shape inset from the panel edges instead of a full-width flat
+   bar, matching the inset/pill treatment other standalone CTAs in the
+   app use (e.g. .room-path-btn). */
+.bld-directions-btn {
+  background: var(--gold);
+  margin: 4px 14px 10px;
+  padding: 10px 16px;
+  border-radius: 20px;
+  width: auto;
+  align-self: flex-start;
+}
+.bld-directions-btn:hover { background: var(--gold-light); transform: translateY(-1px); }
+.bld-directions-btn:active { transform: translateY(0) scale(0.98); }
+
+/* "Edit" button in the location info popup (#info-edit-btn, admin-only)
+   — a translucent-gold ghost/outline treatment, distinct from the
+   solid-fill Fly to Location / Get Directions above it. Previously set
+   via inline style, which (being inline) always outranked any :hover
+   rule and couldn't carry a [data-theme="light"] override — so in
+   light mode this rendered as pale gold-light text on a barely-tinted
+   pale background, nearly invisible (see the light-mode screenshot).
+   Moved to a real class so both are fixable. */
+.info-edit-btn {
+  margin-top: 0;
+  background: rgba(201,147,58,0.22);
+  color: var(--gold-light);
+  border: 1px solid rgba(201,147,58,0.45);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.info-edit-btn:hover { background: rgba(201,147,58,0.32); }
+[data-theme="light"] .info-edit-btn {
+  background: rgba(201,147,58,0.14);
+  color: var(--gold-dark);
+  border-color: rgba(201,147,58,0.55);
+}
+[data-theme="light"] .info-edit-btn:hover { background: rgba(201,147,58,0.24); }
+
+/* ============================================================
+   APP MODAL — replaces the browser's native alert()/confirm()
+   dialogs (see customAlert()/customConfirm() in map.js) so
+   confirmations, upload errors, and the restore-backup warning
+   look like part of Daang Marian instead of stock browser chrome.
+   Uses the same --glass-* tokens as the map's other floating
+   surfaces, so it already follows light/dark theme for free.
+   ============================================================ */
+.cm-overlay {
+  position: fixed; inset: 0; z-index: 3000;
+  background: rgba(5,12,28,0.55);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+.cm-overlay.visible { opacity: 1; pointer-events: auto; }
+.cm-modal {
+  width: 100%; max-width: 340px;
+  background: var(--glass-bg-2);
+  color: var(--glass-text);
+  border: 1px solid var(--blue-border);
+  border-radius: 16px;
+  padding: 26px 24px 20px;
+  text-align: center;
+  box-shadow: 0 20px 60px var(--glass-shadow-lg);
+  backdrop-filter: blur(18px);
+  transform: scale(0.92) translateY(8px);
+  opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1), opacity 0.18s ease;
+}
+.cm-overlay.visible .cm-modal { transform: scale(1) translateY(0); opacity: 1; }
+.cm-icon {
+  width: 50px; height: 50px; margin: 0 auto 14px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(74,144,217,0.16);
+  border: 1.5px solid rgba(74,144,217,0.4);
+  color: var(--blue-light);
+}
+.cm-modal.cm-danger .cm-icon {
+  background: rgba(201,64,64,0.15);
+  border-color: rgba(201,64,64,0.4);
+  color: #e05656;
+}
+.cm-title {
+  font-family: 'Playfair Display', serif; font-style: italic; font-weight: 700;
+  font-size: 17px; color: var(--glass-text); margin-bottom: 8px;
+}
+.cm-title.hidden { display: none; }
+.cm-message {
+  font-size: 13px; line-height: 1.6; color: var(--glass-text-dim);
+  margin-bottom: 22px; white-space: pre-line;
+}
+.cm-actions { display: flex; gap: 10px; justify-content: center; }
+.cm-btn {
+  flex: 1; padding: 10px 16px; border-radius: 22px; border: none;
+  font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+.cm-btn:active { transform: scale(0.96); }
+.cm-btn.hidden { display: none; }
+.cm-btn-primary { background: var(--blue-light); color: #fff; }
+.cm-btn-primary:hover { background: var(--blue-mid); }
+.cm-btn-danger { background: #c94040; color: #fff; }
+.cm-btn-danger:hover { background: #a83333; }
+.cm-btn-ghost { background: var(--blue-item); color: var(--text-main); border: 1px solid var(--blue-border); }
+.cm-btn-ghost:hover { background: var(--blue-item-h); }
+@media (prefers-reduced-motion: reduce) {
+  .cm-modal { transition: opacity 0.18s ease; transform: none !important; }
+}
+
+/* ── Responsive ── */
+@media (max-width: 700px) {
+  /* #main-panel was a flexbox sibling of #icon-rail with a fixed pixel
+     width (290px) that, combined with the rail's own width, could exceed
+     the viewport on narrow phones. Since body has overflow:hidden, the
+     overflow wasn't scrollable — it was just clipped, pushing buttons
+     off-screen and out of reach. Taking the panel out of the flex flow
+     entirely (position:fixed, anchored right after the rail) fixes this
+     at the root: #map (flex:1) now always gets exactly the remaining
+     width, and the panel becomes a proper overlay that slides via
+     transform only, the same way #info-panel already does below. */
+  #main-panel {
+    position: fixed;
+    top: 0; bottom: 0; left: var(--rail-w);
+    width: calc(100vw - var(--rail-w));
+    min-width: 0;
+    max-width: calc(100vw - var(--rail-w));
+  }
+  #main-panel.closed {
+    width: calc(100vw - var(--rail-w));
+    min-width: 0;
+    max-width: calc(100vw - var(--rail-w));
+    transform: translateX(-100%);
+    border-right: 1px solid var(--blue-border);
+  }
+  /* Dragging to resize doesn't apply to a full-width mobile overlay */
+  #panel-resizer { display: none !important; }
+
+  /* Safety net: if the icon rail's buttons ever don't fit a very short
+     viewport (e.g. landscape phones), let it scroll instead of clipping
+     the lower buttons out of reach. */
+  #icon-rail { overflow-y: auto; }
+
+  #info-panel {
+    top: auto; right: 0; left: 0; bottom: 0;
+    width: 100%; border-radius: 20px 20px 0 0;
+    max-height: 70vh; transform: translateY(20px);
+    border-left: none; border-right: none; border-bottom: none;
+  }
+  #info-panel.visible { transform: translateY(0); }
+  .maplibregl-ctrl-top-right { right: 8px !important; }
+
+  /* iOS Safari (and some Android browsers) zoom the whole page in when
+     a focused form control's font-size is under 16px — every text
+     input/select in the app was sized for desktop density (13px), so
+     tapping Search, a From/To picker, or any admin field used to yank
+     the viewport in and out of focus. 16px is the smallest size that
+     avoids the auto-zoom; desktop keeps the tighter 13px from the
+     base rules above since this only applies under the phone
+     breakpoint. */
+  #search-input, .admin-input, .admin-textarea, .dir-select {
+    font-size: 16px;
+  }
+
+  /* Safe-area padding — keeps controls clear of the iPhone notch/Dynamic
+     Island and the home-indicator bar (env() resolves to 0 on devices
+     without either, so this is a no-op elsewhere). */
+  #icon-rail { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  #info-panel { padding-bottom: env(safe-area-inset-bottom); }
+  #toast-container { top: calc(12px + env(safe-area-inset-top)); }
+
+  /* The Show Route / Cancel / Share row was designed for desktop
+     panel widths — on a narrow phone the three buttons together are
+     tighter than their labels want, so let Cancel/Share drop to a
+     second line under Show Route instead of squeezing text. */
+  .dir-body .admin-row-2 { flex-wrap: wrap; }
+  .dir-body .admin-row-2 .dir-calc-btn { flex: 1 1 100%; }
+  .dir-body .admin-row-2 #dir-cancel-btn,
+  .dir-body .admin-row-2 #dir-share-btn { flex: 1; white-space: nowrap; }
+
+  /* A few controls sized fine for a mouse cursor read as small under a
+     fingertip — nudge them toward the ~44px touch-target guideline. */
+  .panel-back-btn { padding: 9px 14px; }
+  .search-clear-btn { width: 30px; height: 30px; }
+  .cat-tab { padding: 7px 13px; }
+}
+
+/* ============================================================
+   Room / office pathing additions
+   ============================================================ */
+/* Directions shortcut on room search results */
+.sr-dir-btn {
+  margin-left: auto; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--blue-border); background: transparent;
+  color: var(--blue-light); cursor: pointer; transition: background 0.15s;
+}
+.sr-dir-btn:hover { background: var(--blue-item-h); }
+
+/* Routing status pills (admin room list) and node-role pills (admin node list) */
+.admin-room-route-ok          { color: #2dbb6a; border-color: rgba(45,187,106,0.5); }
+.admin-room-route-no-node,
+.admin-room-route-unconnected { color: #e8a030; border-color: rgba(232,160,48,0.5); }
+.admin-node-room-tag,
+.admin-node-location-tag      { color: var(--blue-light); border-color: rgba(74,144,217,0.5); }
+
+/* Destination pin at the end of a drawn route */
+.route-dest-pin { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.route-dest-pin-label {
+  max-width: 200px; padding: 6px 10px; border-radius: 10px; text-align: center;
+  background: #1a3a6b; color: #fff; border: 1px solid #c9933a;
+  font: 600 12px/1.25 'DM Sans', sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+}
+.route-dest-pin-label span { display: block; font-weight: 400; font-size: 11px; opacity: 0.85; }
+.route-dest-pin-tip {
+  width: 0; height: 0;
+  border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid #c9933a;
+}
+
+/* Start pin at the beginning of a drawn route — same box, green accent
+   so it reads apart from the gold destination pin */
+.route-start-pin .route-dest-pin-label { border-color: #2dbb6a; }
+.route-start-pin .route-dest-pin-tip { border-top-color: #2dbb6a; }
+
+/* Modal messages may contain line breaks (e.g. the node-link confirmation list) */
+#app-modal-message { white-space: pre-line; }
