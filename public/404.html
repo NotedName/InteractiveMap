@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page Not Found — Daang Marian</title>
+  <link rel="icon" type="image/png" href="resources/logo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --blue-deep:  #1a3a6b;
+      --blue-mid:   #2356a0;
+      --blue-light: #4a90d9;
+      --blue-pale:  #a8c8f0;
+      --gold:       #c9933a;
+      --gold-light: #e8b86d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: 'DM Sans', sans-serif;
+      background: #0a1628;
+    }
+
+    .nf-hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Same deep-blue gradient wash used across the app's panels/rail */
+    .nf-bg {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, #0a1628 0%, #14294f 45%, #1a3a6b 100%);
+      z-index: 0;
+    }
+    .nf-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(74,144,217,0.20), transparent 55%),
+        radial-gradient(circle at 85% 80%, rgba(201,147,58,0.16), transparent 50%);
+    }
+
+    .nf-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 420px;
+      margin: 24px;
+      background: rgba(36,70,140,0.35);
+      border: 1px solid rgba(100,160,230,0.35);
+      border-radius: 20px;
+      padding: 40px 32px 32px;
+      text-align: center;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+
+    .nf-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 84px; height: 84px;
+      border-radius: 50%;
+      background: rgba(74,144,217,0.18);
+      border: 1.5px solid rgba(201,147,58,0.5);
+      margin-bottom: 22px;
+    }
+    .nf-badge svg { width: 40px; height: 40px; color: var(--gold-light); }
+
+    .nf-code {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: 64px;
+      line-height: 1;
+      background: linear-gradient(135deg, var(--blue-pale), var(--gold-light));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .nf-title {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 20px;
+      color: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .nf-text {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: rgba(200,220,255,0.78);
+      margin-bottom: 28px;
+    }
+
+    .nf-btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .nf-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 30px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 13.5px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.12s;
+    }
+    .nf-btn svg { width: 16px; height: 16px; }
+
+    .nf-btn-primary {
+      background: var(--blue-light);
+      color: #ffffff;
+    }
+    .nf-btn-primary:hover { background: var(--blue-mid); transform: translateY(-1px); }
+
+    .nf-btn-ghost {
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.85);
+      border: 1px solid rgba(100,160,230,0.35);
+    }
+    .nf-btn-ghost:hover { background: rgba(255,255,255,0.14); transform: translateY(-1px); }
+
+    .nf-foot {
+      position: relative;
+      z-index: 2;
+      margin-top: 6px;
+      font-size: 11px;
+      color: rgba(168,200,240,0.5);
+      letter-spacing: 0.03em;
+    }
+
+    @media (max-width: 480px) {
+      .nf-code { font-size: 52px; }
+      .nf-card { padding: 32px 22px 26px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="nf-hero">
+    <div class="nf-bg"></div>
+
+    <div class="nf-card">
+      <div class="nf-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 20l3-16 3 16M5 9h14M4 15h16"/>
+        </svg>
+      </div>
+      <div class="nf-code">404</div>
+      <div class="nf-title">Looks like you've wandered off the path</div>
+      <p class="nf-text">
+        The page you're looking for doesn't exist here on Daang Marian.
+        Let's get you back on track.
+      </p>
+      <div class="nf-btn-row">
+        <a class="nf-btn nf-btn-primary" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
+          Home
+        </a>
+        <a class="nf-btn nf-btn-ghost" href="/map.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-6-3V4l6 3m0 13l6-3m-6 3V7m6 10l6 3V6l-6-3m0 14V4"/></svg>
+          Go to Map
+        </a>
+      </div>
+    </div>
+
+    <div class="nf-foot">SMCM &middot; Faith. Service. Excellence</div>
+  </div>
+
+</body>
+</html>

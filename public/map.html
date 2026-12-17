@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SMCM Campus Map</title>
+  <link rel="icon" type="image/png" href="resources/logo.png" />
+  <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============================================================
+     ICON RAIL  — narrow left strip with action buttons
+     ============================================================ -->
+<div id="icon-rail">
+  <button class="rail-btn" id="rail-menu" title="Toggle Sidebar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6"  x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+  <a class="rail-btn rail-gap-top" id="rail-home" href="https://daangmariansmcm.web.app" title="Back to Home Page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+  </a>
+  <button class="rail-btn" id="rail-info" title="About / Links">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="8.5" stroke-linecap="round" stroke-width="3"/><line x1="12" y1="12" x2="12" y2="16"/></svg>
+  </button>
+  <button class="rail-btn" id="rail-reset" title="Recenter Map">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10.2V20h14v-9.8"/><path d="M9.5 20v-6h5v6"/></svg>
+  </button>
+  <button class="rail-btn" id="rail-view3d" title="Switch to top view (lighter on your device)">
+    <svg id="view3d-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></svg>
+  </button>
+  <div class="rail-spacer"></div>
+  <button class="rail-btn hidden" id="rail-refresh-map" title="Refresh Map Data (pulls your latest saved changes without a full page reload)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"/><path d="M3 21v-5h5"/></svg>
+  </button>
+  <button class="rail-btn" id="rail-admin" title="Settings / Admin">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+  <button class="rail-btn" id="rail-theme" title="Toggle Theme">
+    <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+  </button>
+</div>
+
+<!-- ============================================================
+     MAIN PANEL  — slides in from left, swappable views
+     ============================================================ -->
+<div id="main-panel" class="open">
+
+  <!-- ── Panel header with SMCM branding ── -->
+  <div class="panel-header">
+    <div class="panel-header-inner">
+      <img src="resources/logo.png"
+           class="panel-logo" alt="SMCM" onerror="this.style.display='none'" />
+      <div class="panel-header-text">
+        <div class="panel-header-title">Campus Map</div>
+        <div class="panel-header-sub">St. Mary's College of Meycauayan, Inc.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Search bar always at top ── -->
+  <div class="panel-search-wrap">
+    <div class="panel-search-inner">
+      <svg class="ps-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" id="search-input" aria-label="Search buildings and rooms" placeholder="Search buildings, rooms…" autocomplete="off" />
+      <button type="button" id="search-clear-btn" class="search-clear-btn hidden" title="Clear search" aria-label="Clear search"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div id="search-results"></div>
+  </div>
+
+  <!-- ── VIEW: main location list ── -->
+  <div id="view-list" class="panel-view active">
+    <div class="cat-tabs" id="cat-tabs">
+      <button class="cat-tab active" data-cat="all">All</button>
+      <button class="cat-tab" data-cat="academic">Academic</button>
+      <button class="cat-tab" data-cat="facility">Facilities</button>
+      <button class="cat-tab" data-cat="religious">Religious</button>
+      <button class="cat-tab" data-cat="admin">Admin</button>
+      <button class="cat-tab" data-cat="gate">Gates</button>
+    </div>
+    <div class="location-list" id="location-list"></div>
+  </div>
+
+  <!-- ── VIEW: building detail (floor room list + stats) ── -->
+  <div id="view-building" class="panel-view">
+    <div class="panel-back-row">
+      <button class="panel-back-btn" id="back-to-list">‹‹‹ Go Back</button>
+      <div class="panel-back-row-actions">
+        <button type="button" class="panel-share-btn" id="bld-share-btn" title="Copy a link to this building"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+        <button type="button" class="admin-edit-shortcut hidden" id="bld-detail-edit-btn" title="Edit in Admin"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      </div>
+    </div>
+    <div class="bld-photo-wrap" id="bld-photo-wrap">
+      <div class="bld-photo-placeholder" id="bld-photo-placeholder">
+        <span class="bld-photo-label">Place Picture</span>
+      </div>
+      <img id="bld-photo-img" class="bld-photo-img hidden" alt="" />
+      <div class="bld-photo-admin-controls hidden" id="bld-photo-admin-controls">
+        <button type="button" class="bld-photo-admin-btn" id="bld-photo-upload-btn" title="Upload / Replace Picture"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+        <button type="button" class="bld-photo-admin-btn hidden" id="bld-photo-reposition-btn" title="Reposition Picture"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+        <button type="button" class="bld-photo-admin-btn bld-photo-admin-btn-danger hidden" id="bld-photo-delete-btn" title="Delete Picture"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+      </div>
+      <input type="file" id="bld-photo-file-input" accept="image/*" class="hidden" />
+    </div>
+    <div class="bld-locations-label">Locations In <span id="bld-name-label"></span></div>
+    <button class="info-navigate bld-directions-btn" id="bld-directions-btn"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg> Get Directions</button>
+    <div id="bld-room-list"></div>
+    <div class="bld-stats-section">
+      <div class="bld-stats-title">Views</div>
+      <div class="bld-stats-grid">
+        <div class="bld-stat-col"><div class="bsc-header">Today</div><div class="bsc-val" id="stat-today">--</div></div>
+        <div class="bld-stat-col"><div class="bsc-header">This Week</div><div class="bsc-val" id="stat-week">--</div></div>
+        <div class="bld-stat-col"><div class="bsc-header">This Month</div><div class="bsc-val" id="stat-month">--</div></div>
+      </div>
+      <div class="bld-stats-label-row"><span>Total Views:</span></div>
+    </div>
+    <div class="bld-chart-section">
+      <div class="bld-chart-title">Most Accessed Areas — This Week</div>
+      <div class="bld-chart-wrap" id="bld-chart"></div>
+    </div>
+  </div>
+
+  <!-- ── VIEW: room detail ── -->
+  <div id="view-room" class="panel-view">
+    <div class="panel-back-row">
+      <button class="panel-back-btn" id="back-to-building">‹‹‹ Go Back</button>
+      <div class="panel-back-row-actions">
+        <button type="button" class="panel-share-btn" id="room-share-btn" title="Copy a link to this room"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+        <button type="button" class="admin-edit-shortcut hidden" id="room-detail-edit-btn" title="Edit in Admin"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      </div>
+    </div>
+    <div class="room-photo-wrap" id="room-photo-wrap">
+      <div class="room-photo-placeholder" id="room-photo-placeholder">
+        <span class="room-photo-label">Picture Here</span>
+      </div>
+      <img id="room-photo-img" class="room-photo-img hidden" alt="" />
+      <div class="room-photo-admin-controls hidden" id="room-photo-admin-controls">
+        <button type="button" class="room-photo-admin-btn" id="room-photo-upload-btn" title="Upload / Replace Picture"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+        <button type="button" class="room-photo-admin-btn hidden" id="room-photo-reposition-btn" title="Reposition Picture"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+        <button type="button" class="room-photo-admin-btn room-photo-admin-btn-danger hidden" id="room-photo-delete-btn" title="Delete Picture"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+      </div>
+      <input type="file" id="room-photo-file-input" accept="image/*" class="hidden" />
+    </div>
+    <button class="room-path-btn" id="room-path-btn">Get Directions <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+    <div class="room-detail-body">
+      <div class="room-detail-name" id="room-detail-name"></div>
+      <div class="room-detail-desc" id="room-detail-desc"></div>
+      <div class="room-detail-schedule-label">Hours &amp; Schedule</div>
+      <div class="room-detail-schedule" id="room-detail-schedule"></div>
+      <div class="room-detail-schedule-label" style="margin-top:10px">Amenities &amp; Features</div>
+      <div class="amenities-wrap" id="room-detail-amenities" style="margin-bottom:6px"></div>
+      <div class="room-detail-personnel-label">Office Personnel</div>
+      <div class="room-personnel-grid" id="room-personnel"></div>
+    </div>
+  </div>
+
+  <!-- ── VIEW: directions ── -->
+  <div id="view-directions" class="panel-view">
+    <div class="panel-back-row">
+      <button class="panel-back-btn" id="back-from-dir">‹‹‹ Go Back</button>
+    </div>
+    <div class="dir-body">
+      <div class="dir-title">Find Your Way</div>
+      <div class="dir-swap-wrap">
+        <label class="dir-field-label">From:</label>
+        <select id="dir-from-select" class="dir-field dir-select">
+          <!-- populated dynamically -->
+        </select>
+        <label class="dir-field-label">To:</label>
+        <select id="dir-to-select" class="dir-field dir-select">
+          <!-- populated dynamically -->
+        </select>
+        <button class="dir-swap-btn" id="dir-swap-btn" title="Swap From and To" aria-label="Swap From and To">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+      </div>
+      <!-- Room sub-pickers: hidden until the building selected on that
+           side actually has a floor plan with rooms in it (see
+           refreshRoomSubPicker in map.js). When a room has an Indoor
+           Entry Node configured (admin's Room form), it feeds the
+           actual walking route — real room-to-room, through the
+           indoor graph and back out again. A room with no entry node
+           set yet just labels which room at that end, shown as a
+           "once inside" note under the distance, same as before. -->
+      <div class="dir-subrow" id="dir-from-room-wrap" style="display:none">
+        <div class="dir-subrow-head"><label class="dir-field-label">From Room:</label><button type="button" class="dir-clear-room hidden" id="dir-from-room-clear" title="Clear room — route to/from the building only">&times; Clear</button></div>
+        <select id="dir-from-room-select" class="dir-field dir-select">
+          <option value="">Anywhere in the building</option>
+        </select>
+      </div>
+      <div class="dir-subrow" id="dir-to-room-wrap" style="display:none">
+        <div class="dir-subrow-head"><label class="dir-field-label">To Room:</label><button type="button" class="dir-clear-room hidden" id="dir-to-room-clear" title="Clear room — route to/from the building only">&times; Clear</button></div>
+        <select id="dir-to-room-select" class="dir-field dir-select">
+          <option value="">Anywhere in the building</option>
+        </select>
+      </div>
+      <div class="admin-row-2">
+        <button class="admin-item-btn admin-item-btn-primary dir-calc-btn" id="dir-calc-btn" style="flex:1"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg> Show Route</button>
+        <button class="admin-item-btn hidden" id="dir-cancel-btn" title="Remove the drawn route from the map"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Cancel</button>
+        <button class="admin-item-btn hidden" id="dir-share-btn" title="Copy a link to this route"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Share</button>
+      </div>
+      <div class="dir-routes-label" style="margin-top:14px">Estimated Walking Distance</div>
+      <div id="dir-distance">— meters</div>
+      <div id="dir-error" class="dir-error hidden" role="alert"></div>
+    </div>
+  </div>
+
+  <!-- ── VIEW: about / links ── -->
+  <div id="view-about" class="panel-view">
+    <div class="panel-back-row">
+      <button class="panel-back-btn" id="about-close">‹‹‹ Go Back</button>
+      <button type="button" class="admin-edit-shortcut hidden" id="about-edit-btn" title="Edit About / Links"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+    </div>
+    <div class="about-logo-wrap">
+      <img src="resources/logo.png"
+           alt="SMCM Logo" class="about-logo" onerror="this.style.display='none'"/>
+    </div>
+
+    <!-- Display mode: what everyone (non-admins, and admins when not editing) sees -->
+    <div id="about-view-mode">
+      <div class="about-links" id="about-links-view"></div>
+      <div class="about-links" style="padding-top:0">
+        <div class="about-contact-label">Contact Us:</div>
+        <div class="about-contact-val" id="about-contact-val"></div>
+      </div>
+    </div>
+
+    <!-- Edit mode: admin-only, toggled inline via about-edit-btn above — no
+         trip to the Settings/Admin panel needed. -->
+    <div id="about-edit-mode" class="about-links hidden">
+      <div id="about-links-edit-list"></div>
+      <button type="button" class="admin-add-btn" id="about-add-link-btn">+ Add Link</button>
+      <label class="dir-field-label" style="margin-top:10px">Contact Number:</label>
+      <input type="text" id="about-edit-contact" class="admin-input" placeholder="(044) 840-1916" />
+      <div class="about-edit-actions">
+        <button type="button" class="admin-add-btn" id="about-save-btn"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Save</button>
+        <button type="button" class="admin-item-btn" id="about-cancel-btn">Cancel</button>
+      </div>
+      <div id="about-edit-msg" class="admin-error"></div>
+    </div>
+  </div>
+  <!-- ── VIEW: admin login / edit dashboard ── -->
+  <div id="view-admin" class="panel-view">
+    <div class="panel-back-row">
+      <button class="panel-back-btn" id="back-from-admin">‹‹‹ Go Back</button>
+    </div>
+
+    <div id="admin-login-view" class="admin-block">
+      <div class="admin-section-title">Admin Sign In</div>
+      <!-- A real <form> here (this is the only <form> in the whole app)
+           gives the browser an explicit boundary for this login flow.
+           Without one, Chrome treats every input on the page as one big
+           "unowned form" and can offer to fill the search bar above with
+           saved admin credentials — wrapping just these two fields stops
+           that. autocomplete="off" is kept for good measure, though
+           Chrome ignores it for password manager suggestions by design. -->
+      <form id="admin-login-form" autocomplete="off">
+        <label class="admin-field-label" for="admin-email">Email</label>
+        <input type="email" id="admin-email" class="admin-input" placeholder="name@example.com" autocomplete="off" />
+        <label class="admin-field-label" for="admin-password">Password</label>
+        <div class="password-field-wrap">
+          <input type="password" id="admin-password" class="admin-input" placeholder="Enter your password" autocomplete="off" />
+          <button type="button" class="password-toggle-btn" id="admin-password-toggle" title="Show password" aria-label="Show password"></button>
+        </div>
+        <button type="submit" class="room-path-btn" id="admin-signin-btn" style="width:100%;margin-top:8px">Sign In</button>
+      </form>
+      <div id="admin-login-error" class="admin-error"></div>
+    </div>
+
+    <div id="admin-dashboard-view" class="admin-block hidden">
+      <div class="admin-whoami">
+        <span class="admin-whoami-label">Signed in as <span id="admin-email-label"></span></span>
+        <button class="admin-signout-btn" id="admin-signout-btn">Sign Out</button>
+      </div>
+      <div id="admin-not-admin-msg" class="admin-error hidden">This account doesn't have admin access.</div>
+
+      <div id="admin-editor" class="hidden">
+        <div class="admin-acc-header-row">
+          <button type="button" class="admin-acc-toggle" aria-expanded="true" aria-controls="acc-buildings">
+            <svg class="admin-acc-chevron ui-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>Buildings</span>
+          </button>
+        </div>
+        <div class="admin-acc-body expanded" id="acc-buildings"><div class="admin-acc-body-inner">
+          <div id="admin-buildings-list"></div>
+          <button class="admin-add-btn" id="admin-add-building-btn">+ Add Building</button>
+        </div></div>
+
+        <div class="admin-acc-header-row" style="margin-top:18px">
+          <button type="button" class="admin-acc-toggle" aria-expanded="false" aria-controls="acc-rooms">
+            <svg class="admin-acc-chevron ui-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>Rooms</span>
+          </button>
+        </div>
+        <div class="admin-acc-body" id="acc-rooms"><div class="admin-acc-body-inner">
+          <label class="dir-field-label">Building:</label>
+          <select id="admin-room-bld-select" class="dir-field dir-select"></select>
+          <label class="dir-field-label">Floor:</label>
+          <select id="admin-room-floor-select" class="dir-field dir-select"></select>
+          <div id="admin-floor-form-wrap"></div>
+          <div class="admin-row-3" style="margin-top:6px">
+            <button class="admin-add-btn" id="admin-add-floor-btn" style="flex:1;min-width:0">+ Add Floor</button>
+            <button class="admin-add-btn" id="admin-edit-floor-btn" style="flex:1;min-width:0">Edit Floor / 3D Model</button>
+            <button class="admin-add-btn admin-add-btn-danger" id="admin-delete-floor-btn" style="flex:1;min-width:0">Delete This Floor</button>
+          </div>
+          <div id="admin-rooms-list"></div>
+          <button class="admin-add-btn" id="admin-add-room-btn">+ Add Room</button>
+          <button class="admin-add-btn admin-add-btn-danger" id="admin-delete-floorplan-btn" style="margin-top:6px" title="Removes this building's entire floor plan (all floors/rooms) from Firestore. Use this to make a location behave like a plain facility popup instead of opening a room list — the location itself isn't affected."><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg> Delete This Building's Floor Plan</button>
+        </div></div>
+
+        <div class="admin-acc-header-row" style="margin-top:18px">
+          <button type="button" class="admin-acc-toggle" aria-expanded="false" aria-controls="acc-nodes">
+            <svg class="admin-acc-chevron ui-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>Graph Nodes</span>
+          </button>
+          <button type="button" class="admin-toggle-btn" id="admin-graph-toggle-btn" title="Show/hide node markers on the map"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6.5-9 12-9 12s-9-5.5-9-12a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg> Nodes: Off</button>
+        </div>
+        <div class="admin-acc-body" id="acc-nodes"><div class="admin-acc-body-inner">
+          <div id="admin-level-filters" class="admin-level-filters"></div>
+          <input type="text" class="admin-input admin-filter-input" id="admin-nodes-filter" aria-label="Filter nodes" placeholder="Filter by label or id…" />
+          <div id="admin-nodes-list"></div>
+          <button class="admin-add-btn" id="admin-add-node-btn">+ Add Node</button>
+          <button class="admin-add-btn" id="admin-autolink-nodes-btn" title="Match building entrance nodes to their buildings so room directions work">Link Nodes to Buildings</button>
+        </div></div>
+
+        <div class="admin-acc-header-row" style="margin-top:18px">
+          <button type="button" class="admin-acc-toggle" aria-expanded="false" aria-controls="acc-edges">
+            <svg class="admin-acc-chevron ui-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>Graph Edges</span>
+          </button>
+          <button type="button" class="admin-toggle-btn" id="admin-edge-toggle-btn" title="Show/hide edge lines on the map"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg> Edges: Off</button>
+        </div>
+        <div class="admin-acc-body" id="acc-edges"><div class="admin-acc-body-inner">
+          <input type="text" class="admin-input admin-filter-input" id="admin-edges-filter" aria-label="Filter edges" placeholder="Filter by node id…" />
+          <div id="admin-edges-list"></div>
+          <button class="admin-add-btn" id="admin-add-edge-btn">+ Add Edge</button>
+        </div></div>
+
+        <div class="admin-acc-header-row" style="margin-top:18px">
+          <button type="button" class="admin-acc-toggle" aria-expanded="false" aria-controls="acc-models">
+            <svg class="admin-acc-chevron ui-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>3D Models</span>
+          </button>
+          <button type="button" class="admin-toggle-btn active" id="admin-3d-toggle-btn" title="Show/hide the 3D building models on the map — handy for seeing graph nodes/edges without a model in the way"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="1"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10.5" x2="9" y2="10.51"/><line x1="15" y1="10.5" x2="15" y2="10.51"/><line x1="9" y1="15" x2="9" y2="15.01"/><line x1="15" y1="15" x2="15" y2="15.01"/><path d="M10 22v-4h4v4"/></svg> 3D Models: On</button>
+        </div>
+        <div class="admin-acc-body" id="acc-models"><div class="admin-acc-body-inner">
+          <div style="font-size:11px;color:var(--text-faint)">
+            Model visibility on the map is controlled by the "3D Models: On/Off" toggle above (hides the models but keeps the tilt). The 3D button on the left bar is separate: it switches the whole map between 3D and top view.
+            The one-time action that assigns uploaded .glb files to their matching buildings has
+            moved to the Backup section below.
+          </div>
+        </div></div>
+
+        <div class="admin-acc-header-row" style="margin-top:18px">
+          <button type="button" class="admin-acc-toggle" aria-expanded="true" aria-controls="acc-backup">
+            <svg class="admin-acc-chevron ui-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>Backup</span>
+          </button>
+        </div>
+        <div class="admin-acc-body expanded" id="acc-backup"><div class="admin-acc-body-inner">
+          <div style="font-size:11px;color:var(--text-faint);margin-bottom:8px">
+            One-time: assigns the uploaded .glb files to their matching buildings (merging into
+            existing data not affecting live edits). After this, the 3D models will be visible on the map and can be updated individually in the Buildings section.
+          </div>
+          <button class="admin-add-btn" id="admin-apply-models-btn"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="1"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10.5" x2="9" y2="10.51"/><line x1="15" y1="10.5" x2="15" y2="10.51"/><line x1="9" y1="15" x2="9" y2="15.01"/><line x1="15" y1="15" x2="15" y2="15.01"/><path d="M10 22v-4h4v4"/></svg> Apply 3D Model Set</button>
+          <button class="admin-add-btn" id="admin-export-btn"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Backup (.json)</button>
+          <input type="file" id="admin-restore-file" accept="application/json" class="hidden" />
+          <button class="admin-add-btn" id="admin-restore-btn"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Restore From Backup</button>
+          <div id="admin-backup-msg" class="admin-error"></div>
+        </div></div>
+
+        <div class="admin-acc-header-row" style="margin-top:18px">
+          <button type="button" class="admin-acc-toggle" aria-expanded="false" aria-controls="acc-log">
+            <svg class="admin-acc-chevron ui-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>Activity Log</span>
+          </button>
+          <a class="admin-toggle-btn" id="admin-open-logs-btn" href="logs.html" target="_blank" rel="noopener" title="Open Full Activity Log Viewer"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg> Open Log</a>
+        </div>
+        <div class="admin-acc-body" id="acc-log"><div class="admin-acc-body-inner">
+          <button class="admin-add-btn" id="admin-refresh-log-btn"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Refresh Log</button>
+          <div id="admin-log-list"></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── "Back to top" popup — shown once the active view has been
+       scrolled down; see setupPanelBackToTop() in map.js ── -->
+  <button type="button" id="panel-back-to-top" class="panel-back-to-top" title="Back to top" aria-label="Back to top">
+    <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+  </button>
+
+</div><!-- /#main-panel -->
+
+<!-- ── Sidebar resize handle (desktop only) — lives OUTSIDE #main-panel
+     on purpose: #main-panel has overflow:hidden (needed so its content
+     doesn't spill onto the map while the panel is closing/collapsing),
+     and that clipping was swallowing this handle's hit area right where
+     it overlapped the panel's own scrollbar, making the scrollbar
+     unclickable. As a sibling positioned against #map's left edge
+     instead, it straddles the panel/map boundary without ever being
+     clipped, and without covering any of the panel's scrollable
+     content. See #panel-resizer in style.css. ── -->
+<div id="panel-resizer" title="Drag to resize"></div>
+
+<!-- ============================================================
+     MAP CONTAINER
+     ============================================================ -->
+<div id="map">
+
+  <!-- Shown from page load until the map style, campus data, and panel
+       list have all finished loading (see boot() in map.js) — the
+       Firestore fetch + 3D model layer can take a few seconds, and
+       without this the map/panel just sit blank/empty in the meantime. -->
+  <div id="map-loading-overlay">
+    <div class="map-loading-spinner"></div>
+    <div class="map-loading-text">Loading campus map…</div>
+  </div>
+
+  <!-- Admin-only: live lng/lat readout under the cursor, and a banner
+       shown while "picking" a coordinate for a form field ── -->
+  <div id="admin-coord-readout" class="hidden"></div>
+  <div id="admin-pick-banner" class="hidden"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6.5-9 12-9 12s-9-5.5-9-12a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg> <span id="admin-pick-banner-text">Click anywhere on the map to set this coordinate</span></div>
+
+  <!-- Info panel (right side, SM-style) — used for all location popups
+       (the on-map 2D floor-plan overlay was removed; room browsing now
+       happens entirely through the sidebar list, see #bld-room-list) -->
+  <div id="info-panel">
+    <button class="info-close" id="info-close"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="gallery-wrap" id="gallery-wrap"></div>
+    <div class="gallery-admin-controls hidden" id="gallery-admin-controls">
+      <button type="button" class="gallery-admin-btn" id="gallery-add-photo-btn" title="Add Picture"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <button type="button" class="gallery-admin-btn hidden" id="gallery-reposition-btn" title="Reposition This Picture"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      <button type="button" class="gallery-admin-btn gallery-admin-btn-danger hidden" id="gallery-delete-photo-btn" title="Delete This Picture"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+    </div>
+    <input type="file" id="gallery-photo-file-input" accept="image/*" class="hidden" />
+    <div class="gallery-meta">
+      <div class="gallery-thumbs" id="gallery-thumbs"></div>
+      <div class="gallery-counter" id="gallery-counter"></div>
+    </div>
+    <div class="info-body">
+      <div class="info-top-row">
+        <div style="flex:1;min-width:0">
+          <span class="info-cat-badge" id="info-cat-badge"></span>
+          <div class="info-title" id="info-title"></div>
+        </div>
+      </div>
+      <div class="info-hours" id="info-hours"></div>
+      <div class="info-3d-badge" id="info-3d-badge" style="display:none"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="1"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10.5" x2="9" y2="10.51"/><line x1="15" y1="10.5" x2="15" y2="10.51"/><line x1="9" y1="15" x2="9" y2="15.01"/><line x1="15" y1="15" x2="15" y2="15.01"/><path d="M10 22v-4h4v4"/></svg> 3D Model Available</div>
+      <div class="info-divider"></div>
+      <div class="info-desc" id="info-desc"></div>
+      <div class="info-divider"></div>
+      <div class="amenities-label">Amenities &amp; Features</div>
+      <div class="amenities-wrap" id="info-amenities"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+        <button class="info-navigate" id="info-navigate"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6.5-9 12-9 12s-9-5.5-9-12a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg> Fly to Location</button>
+        <button class="info-navigate info-navigate-accent" id="info-directions-btn"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg> Get Directions</button>
+        <button class="info-navigate" id="info-share-btn" title="Copy a link to this location"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Share</button>
+        <button class="info-navigate info-edit-btn hidden" id="info-edit-btn"
+          title="Edit in Admin"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /#map -->
+
+<!-- ============================================================
+     APP MODAL — custom alert/confirm replacement. See
+     customAlert()/customConfirm() in map.js. Sits above everything
+     (sidebar, map, info panel) at fixed position. Content and
+     button labels are filled in by JS on each call.
+     ============================================================ -->
+<div id="app-modal-overlay" class="cm-overlay">
+  <div id="app-modal" class="cm-modal" role="alertdialog" aria-modal="true" aria-labelledby="app-modal-title" aria-describedby="app-modal-message">
+    <div class="cm-icon" id="app-modal-icon"></div>
+    <div class="cm-title" id="app-modal-title"></div>
+    <div class="cm-message" id="app-modal-message"></div>
+    <div class="cm-actions">
+      <button type="button" class="cm-btn cm-btn-ghost hidden" id="app-modal-cancel">Cancel</button>
+      <button type="button" class="cm-btn cm-btn-primary" id="app-modal-confirm">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notifications (sign-in/sign-out feedback) — see showToast() in map.js -->
+<div id="toast-container" aria-live="polite"></div>
+
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// GLTFLoader from the three.js r128 examples — attaches to THREE namespace
+(function() {
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+  s.onload = function() {
+    if (window.THREE && !window.THREE.GLTFLoader && window.GLTFLoader) {
+      window.THREE.GLTFLoader = window.GLTFLoader;
+    }
+    window._gltfLoaderReady = true;
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<script type="module" src="firebase-init.js"></script>
+<script src="map.js"></script>
+</body>
+</html>
